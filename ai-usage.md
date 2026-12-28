@@ -18,3 +18,5 @@ On December 28, Codex added the Cloudflare shared desk, two-device instructions,
 Later on December 28, Codex assisted with testnet integration, SDK migration, the anonymous feedback panel, copy and layout changes, duplicate-label review and tests. The published testnet transaction references are from an actual Protocol 30 run. Independent merchant participation and physical delivery were not tested. The recorded video demonstrates the earlier simulation.
 
 The December 28 review update added the receipt export, local result matching, a testnet replay for either café, inline comparison with the published run and a minimum pickup volume calculation. Codex assisted with those changes, tests and documentation.
+
+On December 28–29, Codex assisted with the two-report shortcut, comparison of both testnet runs, offline verification of archived public transactions, shared-trip calculator, new landing screen, tests and documentation. Claude provided independent review. The archive contains public testnet records from the two earlier experiments. It does not document a real café pilot.

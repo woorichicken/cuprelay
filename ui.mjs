@@ -335,7 +335,7 @@ function attachSharedControls(s){
   box.className='handoff'
   box.innerHTML='<strong>Could both cafés collect the fee?</strong>'+
     '<p>Check a separate testnet run for this café. No payment is sent.</p>'+
-    action('queryLedger','Compare with Stellar',true)+
+    action('queryLedger','Compare with Stellar')+
     '<p class="live-status" role="status"></p><a class="duplicate-link" hidden target="_blank" rel="noreferrer"></a><a class="sub" href="#testnet">See both testnet examples →</a>'
   desk.querySelector('.tools').insertBefore(box,$('inspect').parentElement)
   if (Number.isSafeInteger(s.confirmedAt)) {
@@ -354,7 +354,7 @@ function attachSharedControls(s){
       const {hash,ledger,duplicate}=await readSettlement(s.bin)
       const sameSplit=s.guest===10&&s.cafe===1
       const match=sameSplit?'The 10 + 1 split matches.':'The amounts differ.'
-      const collector=s.bin==='B'?'Both examples use Harbor.':'Both examples use Park.'
+      const collector=s.bin==='B'?'Your simulated receipt and the recorded test both pay Harbor.':'Your simulated receipt and the recorded test both pay Park.'
       const otherCafe=s.bin==='B'?'Park':'Harbor'
       status.textContent=match+' '+collector+' Stellar rejected '+otherCafe+
         '’s claim on the same deposit. No second payout.'

@@ -1,6 +1,6 @@
 import { readFile, writeFile, stat } from 'node:fs/promises'
 import published, { parkProof } from '../stellar/proof.mjs'
-import { run, verify } from '../stellar/testnet.mjs'
+import { run, verify, verifyRecorded } from '../stellar/testnet.mjs'
 
 const mode = process.argv[2]
 if (mode === '--new-testnet-run' && process.argv.length <= 4) {
@@ -19,7 +19,13 @@ if (mode === '--new-testnet-run' && process.argv.length <= 4) {
   await verify(proof)
 } else if (mode === '--verify' && process.argv.length <= 4) {
   const path = process.argv[3]
-  if (path === '--park') await verify(parkProof)
+  if (path === '--offline') {
+    const file = new URL('../stellar/recorded.json',import.meta.url)
+    await verifyRecorded(JSON.parse(await readFile(file,'utf8')))
+    console.log('Offline · Harbor and Park · 12 recorded transactions checked against the published hashes.')
+    console.log('Signatures, shared balances, 10 + 1 payouts, paymentNoDestination and claimClaimableBalanceDoesNotExist matched.')
+    console.log('Saved results cannot prove ledger inclusion. Use live verification while testnet history is available.')
+  } else if (path === '--park') await verify(parkProof)
   else await verify(path ? JSON.parse(await readFile(path,'utf8')) : published)
 } else {
   console.error('Use npm run testnet:verify or npm run testnet:run. Testnet only.')

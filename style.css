@@ -40,8 +40,10 @@ b,strong,h2,h3{font-weight:var(--weight-medium)}
 .rail-stack .tab{position:relative}
 .tab[aria-current]{background:var(--color-fill)}
 .tab:hover,.sub:hover,#reset:hover{background:var(--color-fill-hover)}
-@media(hover:hover) and (min-width:701px){
-.tab:hover:after,.tab:focus-visible:after{content:attr(aria-label);position:absolute;left:50px;background:var(--color-ink);color:white;border-radius:8px;padding:6px 12px;font-size:13px;white-space:nowrap}
+@media(min-width:701px) and (min-height:520px){
+ .tab[data-name],.tab#give-feedback{width:62px;height:54px;border-radius:var(--radius-thumb);align-content:center;gap:3px}
+ .tab[data-name]:after,.tab#give-feedback:after{content:attr(data-name);font-size:11px;line-height:14px}
+ .tab#give-feedback:after{content:"Feedback"}
 }
 .action,.tools form button{background:var(--brand);color:white}
 .sub,#reset{color:var(--brand);background:var(--color-fill)}
@@ -131,11 +133,21 @@ pre,.proof{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background
 input:invalid{border-color:var(--color-danger)}
 #code:invalid{border-color:var(--color-line)}
 .notice{font-size:14px;color:var(--color-ink-2)}
-#twoReports{width:100%;text-align:left;margin:0 0 var(--space-6);background:var(--color-fill);padding:var(--space-4)}
-#twoReports .tile{color:#8c3b12}
-#twoReports:hover{background:var(--color-fill-hover)}
-#twoReports strong{display:inline-flex;align-items:center;gap:var(--space-1);margin-top:var(--space-2);font-size:var(--text-subhead);color:var(--brand)}
-#twoReports strong svg{width:var(--size-icon-xs);height:var(--size-icon-xs)}
+.wordmark{font-size:22px;letter-spacing:-.03em}
+#start svg{width:16px;height:16px}
+.opening{padding:var(--space-6) 0}
+.opening h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.04em;line-height:1.1;font-weight:650}
+.opening p{max-width:54ch;font-size:18px;line-height:1.5;margin:var(--space-3) 0 var(--space-4)}
+.opening .notice{display:inline-block;margin-left:var(--space-3)}
+#twoReports{height:46px;padding:0 20px;font-size:16px}
+#watch{margin-bottom:var(--space-6)}
+@media(max-width:700px){
+ .opening{padding:var(--space-3) 0 var(--space-4)}
+ .opening h1{font-size:clamp(25px,8vw,34px)}
+ .opening p{font-size:16px}
+ .opening .notice{display:block;margin:var(--space-2) 0 0;font-size:13px}
+ #start svg{display:none}
+}
 .loading-return{padding-top:var(--space-8);color:var(--color-ink-2)}
 #desk[data-loading] button:disabled{cursor:wait;opacity:.65}
 #desk[data-loading] #hint{background:var(--brand-fill)}
@@ -217,7 +229,7 @@ html:not([data-shared-desk]) .only-cloud{display:none}
 @media(max-width:700px){
  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
  #home .lead{padding-bottom:var(--space-4)}
- #twoReports{padding:var(--space-3)}
+
  .tools .mode .action,.tools .pair .sub{min-height:var(--size-hit);height:auto;white-space:normal}
  .totals+.trail{margin:var(--space-2) 0;padding:var(--space-3)}
  .totals+.trail li{padding-top:var(--space-1)}

@@ -27,11 +27,16 @@
  <a class="tab labels" href="codes.html" target="_blank" rel="noopener" aria-label="Print QR labels"><svg><use href="#i-qr"/></svg></a>
 </nav>
 <main id="home" class="col">
- <header class="page-head"><h1>CupRelay</h1><button id="start" class="action">Find a return bin <svg><use href="#i-arrow"/></svg></button></header>
- <p class="lead">Loop Coffee is closed. Return cup 07 at either café. Stellar lets only one café claim the deposit.<br> <span class="notice">Local demo · Fictional cafés · No funds move</span></p>
- <button id="twoReports" class="row" aria-labelledby="reportAction" aria-describedby="reportScenario">
-  <span class="tile warm"><svg aria-hidden="true"><use href="#i-cup"/></svg></span>
-  <span><span id="reportScenario"><b>What if both cafés report cup 07?</b><em>Same QR code. Park first, then Harbor.</em></span><strong id="reportAction">Try both reports <svg aria-hidden="true"><use href="#i-arrow"/></svg></strong></span>
+ <header class="page-head"><strong class="wordmark">CupRelay</strong><button id="start" class="sub">Find a return bin <svg><use href="#i-arrow"/></svg></button></header>
+ <section class="opening">
+  <h1>Two cafés. One deposit.</h1>
+  <p id="reportScenario">Borrow cup 07 at Loop. Return it after hours at Park or Harbor. What if both report the same QR code?</p>
+  <button id="twoReports" class="action" aria-describedby="reportScenario"><span id="reportAction">Try both reports</span> <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  <span class="notice">Local demo · Fictional cafés · No funds move</span>
+ </section>
+ <button id="watch" class="scene" aria-label="Watch the 85-second demo">
+  <img src="harbor.svg" alt="A reusable cup travels from Loop Coffee to the outdoor bin at Harbor Coffee.">
+  <span class="player"><svg><use href="#i-play"/></svg>Watch a sample return <span>1:25</span></span>
  </button>
  <details id="guide" class="guide">
   <summary>How to test a return · 2 min</summary>
@@ -46,17 +51,13 @@
  </details>
  <details id="testnet" class="guide only-cloud">
   <summary>Two claims, one payout · Stellar testnet</summary>
-  <p>Each testnet example uses its own deposit. In each run, both cafés tried to claim that deposit. The physical pickup is simulated.</p>
+  <p>Separate from the demo, two test accounts tried to claim one deposit per run. One program signed for both cafés and Loop. No physical pickup took place.</p>
   <ol id="testnetSteps"></ol>
   <button class="action" id="verifyRun">Verify on Stellar</button>
   <p role="status" id="runStatus">Check four records and the payout amounts without a wallet. No payment is sent.</p>
   <p class="fine">Records come from Stellar’s Horizon API. The <a href="https://developers.stellar.org/docs/networks" target="_blank" rel="noreferrer">free test network ↗</a> uses test funds and periodically clears its history.</p>
   <p class="fine">Follow the <a href="https://github.com/woorichicken/cuprelay/blob/main/stellar/TESTING.md" target="_blank" rel="noreferrer">developer guide ↗</a> to check both signatures and see why the other attempts failed.</p>
  </details>
- <button id="watch" class="scene" aria-label="Watch the 85-second demo">
-  <img src="harbor.svg" alt="A reusable cup travels from Loop Coffee to the outdoor bin at Harbor Coffee.">
-  <span class="player"><svg><use href="#i-play"/></svg>Watch demo <span>1:25</span></span>
- </button>
  <section id="how" class="sec">
   <h2>How it works</h2>
   <a class="row" href="#return"><span class="tile pin"><svg><use href="#i-bin"/></svg></span><span><b>Find a 24-hour bin</b><em>See where to drop the cup and when the next pickup is.</em></span><svg><use href="#i-chevron"/></svg></a>

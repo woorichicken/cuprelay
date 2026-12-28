@@ -23,7 +23,23 @@ npm run test:sdk
 
 The offline checks cover the desk, repeated labels, conflicting bins, atomic payments, scan expiry and retry behavior. The SDK check reconstructs 32 funding and 64 payment examples byte for byte. Their addresses and expired time windows are intentionally fixed. Never sign those fixtures.
 
-## 2. Verify the published testnet run (read only)
+## 2. Verify the published testnet runs (read only)
+
+### Offline check for both cafés
+
+After installing the SDK, you can disconnect from the network and run this command.
+
+```sh
+npm run testnet:verify -- --offline
+```
+
+The [recording](recorded.json) contains 12 public testnet transactions retrieved from Horizon by the hashes in [the two receipts](proof.mjs). Each entry stores the signed envelope and transaction result in XDR, the memo, ledger number, charged fee and success flag. The command reads only these local examples. It creates no keys and sends no requests.
+
+Expect six transactions per café. The verifier recomputes the transaction hashes, validates every required signature and checks the shared balance, payment destinations, amounts and operation results. Each run includes a failed fee payment (`paymentNoDestination`), one 10 + 1 payout and a rejected second claim (`claimClaimableBalanceDoesNotExist`). Missing or inconsistent records fail the check.
+
+**The recording cannot prove ledger inclusion.** The signatures authenticate the transaction contents. They do not authenticate Horizon’s result codes or ledger numbers. Use the live checks while the network retains these records. Live checks never fall back to the recording.
+
+### Live check for Harbor
 
 ```sh
 npm run testnet:verify
@@ -75,4 +91,4 @@ Use **Choose result file** on that receipt to match the result locally. Opening 
 
 The two signers are distinct test keys in one process. Production would need independent custody, authentication of collectors, a trusted lending desk, one funding record per physical rental and a recovery policy for withheld approvals. A copied QR and a location reading cannot establish physical custody. The browser's simulated payouts do not trigger transactions.
 
-Stellar Testnet can reset. If historical records are no longer available, verification must report failure or unavailability. A new testnet run can generate new evidence. If Friendbot or the network is unavailable, stop and check service status before attempting another run. Never switch to a funded network for this test.
+Stellar Testnet can reset. If historical records are no longer available, live verification reports failure or unavailability. The offline command remains available for checking the saved examples. A new testnet run can generate new evidence. If Friendbot or the network is unavailable, stop and check service status before attempting another run. Never switch to a funded network for this test.

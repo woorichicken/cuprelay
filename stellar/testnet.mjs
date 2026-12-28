@@ -4,6 +4,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { Account, Asset, Claimant, Keypair, Memo, Networks, Operation, TransactionBuilder, xdr } from '@stellar/stellar-sdk'
 import { fresh, transition, stores, receiptMemo } from '../return.mjs'
 import { buildSettlement } from './settlement.mjs'
+import harborProof, { parkProof } from './proof.mjs'
 
 const horizon = 'https://horizon-testnet.stellar.org'
 const friendbot = 'https://friendbot.stellar.org/'
@@ -160,20 +161,59 @@ export async function run(input) {
   return proof
 }
 
+const phases = ['accounts','approval','deposit','rollback','settlement','duplicate']
+
+function checkSignatures(tx, signers) {
+  assert.equal(tx.signatures.length,signers.length)
+  const hash = tx.hash()
+  for (const id of signers) {
+    const key = Keypair.fromPublicKey(id)
+    assert.ok(tx.signatures.some(sig => key.verify(hash,sig.signature)), 'Missing or invalid testnet signature')
+  }
+}
+
+function checkResult(row, tx, label, success) {
+  const { feeCharged, result } = xdr.TransactionResult.fromXDR(row.result_xdr,'base64')
+  assert.equal(String(feeCharged),row.fee_charged)
+  assert.equal(result.type,success ? 'txSuccess' : 'txFailed')
+  assert.equal(result.results.length,tx.operations.length)
+  for (const [index, op] of tx.operations.entries()) {
+    const { tr } = result.results[index]
+    assert.equal(tr.type,op.type)
+    let expected = op.type + 'Success'
+    if (label === 'rollback' && index === 2) expected = 'paymentNoDestination'
+    if (label === 'duplicate' && index === 0) expected = 'claimClaimableBalanceDoesNotExist'
+    assert.equal(tr[op.type + 'Result'].type,expected)
+  }
+}
+
+export async function verifyRecorded(records) {
+  const examples = [harborProof, parkProof]
+  assert.equal(Object.keys(records).length,examples.length * phases.length,'Expected both complete testnet recordings')
+  for (const proof of examples) await verifyTransactions(proof, records)
+}
+
 export async function verify(proof) {
+  return verifyTransactions(proof)
+}
+
+async function verifyTransactions(proof, records) {
   assert.equal(proof.network,'TESTNET')
   const imported = Object.hasOwn(proof,'receipt')
   const memo = imported ? receiptMemo(proof.receipt) : exampleRental
   assert.equal(proof.rentalId, imported ? proof.receipt.rentalId : exampleRental)
   assert.equal(proof.memo, imported ? memo : undefined)
   const usePark = proof.receipt?.bin === 'C'
-  await networkInfo()
+  if (!records) await networkInfo()
   const txs = {}
-  for (const label of ['accounts','approval','deposit','rollback','settlement','duplicate']) {
+  for (const label of phases) {
     const ref = proof.transactions[label]
     assert.match(ref.hash,/^[0-9a-f]{64}$/)
-    const row = await poll('/transactions/'+ref.hash)
+    const row = records ? records[ref.hash] : await poll('/transactions/'+ref.hash)
+    assert.ok(row,'Missing testnet transaction ' + ref.hash)
     const tx = TransactionBuilder.fromXDR(row.envelope_xdr,network)
+    assert.equal(tx.memo.type,'text')
+    assert.equal(Buffer.from(tx.memo.value).toString('utf8'),memo)
     assert.equal(Buffer.from(tx.hash()).toString('hex'),ref.hash)
     assert.equal(row.ledger,ref.ledger)
     assert.equal(row.fee_charged,ref.feeStroops)
@@ -181,26 +221,18 @@ export async function verify(proof) {
     const success = !['rollback','duplicate'].includes(label)
     assert.equal(row.successful,success)
     assert.equal(ref.success,success)
-    if (!success) {
-      const result = xdr.TransactionResult.fromXDR(row.result_xdr,'base64').result
-      assert.equal(result.type,'txFailed')
-      const operations = result.results
-      if (label==='rollback') {
-        assert.equal(operations[0].tr.claimClaimableBalanceResult.type,'claimClaimableBalanceSuccess')
-        assert.equal(operations[1].tr.paymentResult.type,'paymentSuccess')
-        assert.equal(operations[2].tr.paymentResult.type,'paymentNoDestination')
-      } else {
-        assert.equal(operations[0].tr.claimClaimableBalanceResult.type,'claimClaimableBalanceDoesNotExist')
-      }
-    }
+    checkResult(row,tx,label,success)
     txs[label]=tx
-    console.log(label,ref.hash,success?'confirmed':'expected failure confirmed')
+    if (!records) console.log(label,ref.hash,success?'confirmed':'expected failure confirmed')
   }
   const {accounts,approval,deposit,rollback,settlement,duplicate}=txs
   assert.equal(accounts.operations.length,5)
   assert.ok(accounts.operations.every(o=>o.type==='createAccount'))
   const [guest,b,c,harbor,park] = accounts.operations.map(o=>o.destination)
   assert.equal(new Set([guest,b,c,harbor,park,accounts.source]).size,6)
+  checkSignatures(accounts,[accounts.source])
+  checkSignatures(approval,[accounts.source,b,c])
+  checkSignatures(deposit,[accounts.source,guest])
   assert.equal(approval.source,accounts.source)
   assert.equal(approval.operations.length,2)
   for (const [i,op] of approval.operations.entries()) {
@@ -226,11 +258,7 @@ export async function verify(proof) {
   const [winner, recipient, other, alternate] = usePark ? [c,park,b,harbor] : [b,harbor,c,park]
   for (const tx of [rollback,settlement,duplicate]) {
     assert.equal(tx.source,tx===duplicate?other:winner)
-    assert.equal(tx.signatures.length,2)
-    for(const id of [tx.source,accounts.source]){
-      const kp=Keypair.fromPublicKey(id)
-      assert.ok(tx.signatures.some(sig=>kp.verify(tx.hash(),sig.signature)))
-    }
+    checkSignatures(tx,[tx.source,accounts.source])
     assert.equal(tx.operations.length,3)
     const [claim,refundOp,feeOp]=tx.operations
     assert.ok(tx.operations.every(op=>!op.source))
@@ -243,6 +271,8 @@ export async function verify(proof) {
     assert.ok(refundOp.asset.isNative()&&feeOp.asset.isNative())
     if(tx!==rollback)assert.equal(feeOp.destination,tx===settlement?recipient:alternate)
   }
-  console.log('Checked memo',memo,'at',usePark?'Park':'Harbor','ledger',proof.transactions.settlement.ledger)
-  console.log('Verified the shared balance, both approvals, rollback, 10 + 1 payments and rejected duplicate.')
+  if (!records) {
+    console.log('Checked memo',memo,'at',usePark?'Park':'Harbor','ledger',proof.transactions.settlement.ledger)
+    console.log('Verified the shared balance, both approvals, rollback, 10 + 1 payments and rejected duplicate.')
+  }
 }

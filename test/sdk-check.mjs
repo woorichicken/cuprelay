@@ -1,5 +1,7 @@
 // Offline SDK checks by default. Opt in to public testnet reads with --read-testnet.
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import harborProof, { parkProof } from '../stellar/proof.mjs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { buildSettlement, matchesSettlement } from '../stellar/settlement.mjs';
@@ -170,6 +172,47 @@ for (const [bin, source] of Object.entries(collectors)) {
   assert.equal(matchesSettlement({ rentalId, bin, xdr: swapped.toXDR() }), false);
 }
 console.log('Policy proposal: 2 unsigned setOptions examples decoded. Both require 2 weights under the stated assumptions. Both fee swaps rejected locally.');
+
+async function checkRecordedTransactions() {
+  const { verifyRecorded } = await import('../stellar/testnet.mjs');
+  const records = JSON.parse(await readFile(new URL('../stellar/recorded.json', import.meta.url), 'utf8'));
+  const harbor = harborProof.transactions;
+  const park = parkProof.transactions;
+  const fetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = () => {
+    requests++;
+    throw Error('Offline verification must not contact Horizon');
+  };
+  try {
+    await verifyRecorded(records);
+    const missing = { ...records };
+    delete missing[park.duplicate.hash];
+    await assert.rejects(verifyRecorded(missing), /complete testnet recordings/);
+    const signed = records[harbor.approval.hash];
+    const bytes = Buffer.from(signed.envelope_xdr, 'base64');
+    bytes[bytes.length - 1] ^= 1;
+    await assert.rejects(verifyRecorded({
+      ...records,
+      [harbor.approval.hash]: { ...signed, envelope_xdr: bytes.toString('base64') },
+    }), /invalid testnet signature/);
+    for (const [ref, fields] of [
+      [harbor.settlement, { envelope_xdr: records[harbor.rollback.hash].envelope_xdr }],
+      [park.duplicate, { result_xdr: records[park.rollback.hash].result_xdr }],
+      [park.settlement, { result_xdr: records[park.duplicate.hash].result_xdr }],
+      [harbor.rollback, { successful: true }],
+    ]) {
+      const changed = { ...records[ref.hash], ...fields };
+      await assert.rejects(verifyRecorded({ ...records, [ref.hash]: changed }), { code: 'ERR_ASSERTION' });
+    }
+    assert.equal(requests, 0);
+  } finally {
+    globalThis.fetch = fetch;
+  }
+  console.log('Recorded Harbor and Park runs passed offline. Missing and altered records were rejected.');
+}
+
+if (!sdkPath) await checkRecordedTransactions();
 
 // Query only the demo balance. No wallet, signatures, faucet or transaction RPC.
 async function readFixtureState() {

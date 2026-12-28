@@ -14,7 +14,11 @@ Choose **Try both reports → Demo · Found cup 07 in this bin → Scan collecte
 
 ## Stellar testnet
 
+**If the testnet resets**, install the development dependencies with `npm ci --ignore-scripts --no-audit --no-fund` and run `npm run testnet:verify -- --offline`. It checks the [saved transactions](stellar/recorded.json) for both pickup orders. Signed envelopes identify what was authorized. Local result records alone cannot prove ledger inclusion. Use the live checks below while Horizon has the records.
+
 The collecting café is unknown at checkout. Locking a separate refund for each possible collector would require funding the same return twice. CupRelay instead gives both collectors a claim on one deposit. Stellar enforces one use of that balance. Loop must still check the destination and amounts before signing. A copied QR cannot tell Loop who has the physical cup.
+
+Why lock the money first? A database can select a winner and one payment transaction can split a refund. That still leaves the partner dependent on Loop having the money at pickup. With a funded claimable balance, both partners can inspect the reserved funds and Loop cannot spend them elsewhere. It can still refuse to sign. Funding another balance would create another claim, so the lending desk must enforce one deposit per rental.
 
 
 This run used **Protocol 30**, Node 22.24 and **@stellar/stellar-sdk 17.4.0**. Start with Node 22.13 or later. From the repository root, verify the published transaction hashes without a wallet.
