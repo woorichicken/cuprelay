@@ -14,9 +14,10 @@ async function readRPC(method, params) {
   const res = await fetch('https://soroban-testnet.stellar.org/', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-    redirect: 'error', signal: AbortSignal.timeout(8000)
+    redirect: 'manual', signal: AbortSignal.timeout(8000)
   })
-  if (!res.ok) throw Error('RPC unavailable')
+  if (res.headers.get('cf-mitigated') === 'challenge') throw Error('Human verification required')
+  if (!res.ok) throw Error('RPC status ' + res.status)
   const msg = await res.json()
   if (msg.error || !msg.result) throw Error('RPC error')
   return msg.result
@@ -70,7 +71,11 @@ export class ReturnDesk {
     if (new URL(req.url).pathname !== '/api/testnet') return json(snapshot)
     if (snapshot.state.step !== 'receipt') return json({ error: 'Collect the cup first.' }, 409)
     try { return json(await readTestnet(snapshot.state)) }
-    catch { return json({ error: 'Live lookup unavailable.' }, 503) }
+    catch (err) {
+      const reason = /^(RPC status [0-9]{3}|RPC error|Unexpected network|Unexpected ledger response|Human verification required)$/.test(err.message)
+        ? err.message : err.name
+      return json({ error: 'Live lookup unavailable.', reason }, 503)
+    }
   }
 }
 

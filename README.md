@@ -71,7 +71,7 @@ The proposed funding transaction would put 11 XLM into a single claimable balanc
 
 A failed payment would roll back the claim and both payments. A successful claim would consume the balance. The memo alone cannot enforce one funded balance per rental. A bare claimant can change the distribution. The [proposed two-approval policy](stellar/README.md#proposed-approval-policy) would require both the collector and Loop to approve the exact payout.
 
-The running app compares drafts and saves a unique completed balance ID with the simulated receipt in SQLite. All network identifiers are synthetic and the sample time windows have expired. **Do not sign or submit these fixtures.** Live settlement would require verified funding, authenticated parties, current network parameters, reconciliation and a recovery policy if either signer withholds approval.
+The local SQLite server compares drafts and saves a unique completed balance ID with the simulated receipt. The hosted desk serializes updates and accepts only one completion per rental. All network identifiers are synthetic and the sample time windows have expired. **Do not sign or submit these fixtures.** Live settlement would require verified funding, authenticated parties, current network parameters, reconciliation and a recovery policy if either signer withholds approval.
 
 ## Run the tests
 
