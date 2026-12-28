@@ -49,3 +49,13 @@ test('feedback declines unrelated fields, links and desk identifiers', async () 
   assert.equal((await request(vote, {'X-CupRelay-Desk': 'sample'})).status, 403)
   assert.deepEqual(await (await request()).json(), {checks:0,total:0,counts:{}})
 })
+
+test('testnet feedback has its own screen category without a transaction hash', async () => {
+  const request = fixture()
+  const answer = { screen: 'testnet', vote: 'confusing' }
+  assert.equal((await request({ ...answer, hash: 'sample' })).status, 400)
+  assert.equal((await request(answer)).status, 201)
+  assert.deepEqual((await (await request()).json()).counts, {
+    testnet: { clear: 0, confusing: 1, broken: 0 }
+  })
+})

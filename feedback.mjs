@@ -1,7 +1,7 @@
 const rail = document.querySelector('.rail')
 const desk = document.getElementById('desk')
 const screenLabels = {
-  home: 'Overview', guide: 'Test guide', find: 'Find a bin', scan: 'Scan labels',
+  home: 'Overview', guide: 'Test guide', testnet: 'Stellar testnet', find: 'Find a bin', scan: 'Scan labels',
   drop: 'Drop-off', pending: 'Waiting for pickup', pickup: 'Pickup', review: 'Review a return',
   receipt: 'Receipt', pickups: 'Café pickups', costs: 'Pickup costs', return: 'Return a cup'
 }
@@ -16,7 +16,12 @@ function currentScreen() {
   }
   if (!document.getElementById('records').hidden) return 'pickups'
   if (!document.getElementById('fees').hidden) return 'costs'
-  return document.getElementById('guide')?.open ? 'guide' : 'home'
+  const panels = ['testnet', 'guide'].map(id => document.getElementById(id))
+    .filter(panel => panel?.open)
+    .map(panel => ({ id: panel.id, rect: panel.getBoundingClientRect() }))
+    .filter(({rect}) => rect.bottom > 0 && rect.top < innerHeight)
+    .sort((a,b) => Math.abs(a.rect.top) - Math.abs(b.rect.top))
+  return panels[0]?.id ?? 'home'
 }
 
 function installFeedback() {
