@@ -1,6 +1,8 @@
 # CupRelay
 
-A reusable cup return desk for after hours. A guest leaves a cup at another café’s outdoor bin. The lending café covers pickup so the guest can recover the entire deposit.
+**A QR code can be copied. Can the same cup deposit be refunded twice?**
+
+CupRelay lets partner cafés share a single deposit per return. A guest leaves a reusable cup at either outdoor bin after hours. If both bins report the same cup, the desk pauses both payments until a collector checks the physical cup. On Stellar testnet, either partner can settle the return with the lender’s signature. Once one does, even a fully signed second claim on that balance fails.
 
 **Try the shared return desk at https://cuprelay.solhun.com/ or verify the Stellar testnet run at https://cuprelay.solhun.com/#testnet.** The browser simulates the handoff. A separate developer run signed and settled the same payment split on Stellar testnet using free test XLM. It uses native Stellar operations and no deployed contract.
 
@@ -37,9 +39,12 @@ The payment script drives the same cup and bin transitions used by the desk. Loo
 
 ## Park collection from a browser receipt
 
-A second test used an exported Park receipt from the browser. Its memo is `CR-007-02:Cy785z7w`. The guest received 10 and Park received 1. Harbor received zero. Read this independent run with `npm run testnet:verify -- --park`.
+A second test used an exported Park receipt from the browser. Its memo is `CR-007-02:Cy785z7w`. Read this independent run with `npm run testnet:verify -- --park`.
 
-https://horizon-testnet.stellar.org/transactions/3ac9dd8a8d815809e0554b5ec9e51ef8202f0461a7eca81ac10dbae9daa43cc9/operations
+- **Ledger 6487116** — Park and Loop signed. The guest received 10 test XLM and Park received 1.
+  <https://horizon-testnet.stellar.org/transactions/3ac9dd8a8d815809e0554b5ec9e51ef8202f0461a7eca81ac10dbae9daa43cc9/operations>
+- **Ledger 6487118** — Harbor and Loop signed a second claim against the same balance ID. Stellar returned `claimClaimableBalanceDoesNotExist`. Harbor received zero.
+  <https://horizon-testnet.stellar.org/transactions/58b93e339da763c5a5d514e30d88c597951edc030e018848d5fd55151ca0f411>
 
 ## Run your own return on testnet
 
@@ -59,7 +64,7 @@ No account, wallet or hardware is required. You can play both roles on one phone
 2. **Handoff** — Select **Copy pickup link**. Open it on a second device or in a private window. The same rental should still be pending. Opening the homepage in a separate browser without this link gives an independent desk.
 3. **Collector** — Choose **Next morning → Scan collected cup**. Expect a simulated 10 XLM refund and 1 XLM pickup fee. Back on the first device, use **Refresh receipt** or return to the tab. Both devices should show the same receipt.
 4. **Repeat** — Scan the same cup again. Additional payout should be zero. Verify that **Café pickups** lists one completed entry for that rental.
-5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four records and the three settlement operations. It opens no wallet and submits nothing. Harbor and Park each have a separate recorded run. The desk selects the matching café. Follow the transaction link to inspect the operations. A network failure leaves the simulation unchanged.
+5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four records and the three settlement operations. It opens no wallet and submits nothing. Harbor and Park each have a separate recorded run. The desk selects the matching café. Open the settlement and the other café’s rejected claim side by side. The developer verifier checks both signatures on each attempt. A network failure leaves the simulation unchanged.
 6. **Conflict** — Start a new rental, drop at Park, then choose **Demo controls → Test a second bin claim**. Expect a hold and zero paid.
 
 A shared link grants both demo roles, including permission to reset this desk. Use only sample data. Records expire after 24 hours without changes. This is a prototype with no employee authentication. The hosted desk uses a Cloudflare Durable Object per room. The server checks each transition, serializes concurrent events and retains up to 30 previous rentals. Browser location and camera data stay on the device.

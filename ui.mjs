@@ -260,10 +260,10 @@ function attachSharedControls(s){
   if(s.step!=='receipt')return
   const box=document.createElement('section')
   box.className='handoff'
-  box.innerHTML='<strong>Did the same split work on Stellar?</strong>'+
+  box.innerHTML='<strong>Could both cafés collect the fee?</strong>'+
     '<p>Compare this simulation with a separate testnet return at the same café. This check sends no payment.</p>'+
     action('queryLedger','Compare with Stellar',true)+
-    '<p class="live-status" role="status"></p><a class="sub" href="#testnet">See the Harbor testnet example →</a>'
+    '<p class="live-status" role="status"></p><a class="duplicate-link" hidden target="_blank" rel="noreferrer"></a><a class="sub" href="#testnet">See the Harbor testnet example →</a>'
   desk.querySelector('.tools').insertBefore(box,$('inspect').parentElement)
   if (Number.isSafeInteger(s.confirmedAt)) {
     import('./proof-view.mjs').then(({attachReplay})=>attachReplay(box,s)).catch(()=>{
@@ -271,23 +271,29 @@ function attachSharedControls(s){
     })
   }
   const status=box.querySelector('.live-status'), button=box.querySelector('#queryLedger')
+  const duplicateLink=box.querySelector('.duplicate-link')
   button.onclick=async()=>{
     button.disabled=true
+    duplicateLink.hidden=true
     status.textContent='Reading the settlement and both failed attempts…'
     try{
       const {readSettlement}=await import('./proof-view.mjs')
-      const {hash,ledger}=await readSettlement(s.bin)
+      const {hash,ledger,duplicate}=await readSettlement(s.bin)
       const sameSplit=s.guest===10&&s.cafe===1
       const match=sameSplit?'The 10 + 1 split matches.':'The amounts differ.'
       const collector=s.bin==='B'?'Both examples use Harbor.':'Both examples use Park.'
-      status.textContent=match+' '+collector+' Stellar testnet · Ledger '+ledger+
-        '. A failed fee cancelled the refund. The second bin received 0. '
+      const otherCafe=s.bin==='B'?'Park':'Harbor'
+      status.textContent=match+' '+collector+' '+otherCafe+
+        ' had both signatures, but the same deposit was already spent. No second payout.'
       const link=document.createElement('a')
       link.href='https://horizon-testnet.stellar.org/transactions/'+hash+'/operations'
-      link.textContent='See the three operations · '+hash.slice(0,10)+'… ↗'
+      link.textContent='Stellar testnet payout · Ledger '+ledger+' ↗'
       link.target='_blank'
       link.rel='noreferrer'
       status.append(link)
+      duplicateLink.href='https://horizon-testnet.stellar.org/transactions/'+duplicate.hash
+      duplicateLink.textContent=otherCafe+'’s rejected claim · Ledger '+duplicate.ledger+' ↗'
+      duplicateLink.hidden=false
     }catch{status.textContent='Testnet records unavailable. Your simulated receipt has not changed.'}
     finally{button.disabled=false}
   }

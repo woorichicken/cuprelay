@@ -5,7 +5,7 @@ for (const [key, title] of [
   ['deposit','11 test XLM locked for either bin.'],
   ['rollback','An invalid fee payment cancelled both transfers.'],
   ['settlement','Guest +10, Harbor +1 in one transaction.'],
-  ['duplicate','Park tried again. No second payout.']
+  ['duplicate','Park had both signatures. Stellar rejected the claim because Harbor had already used the balance.']
 ]) {
   const ref = proof.transactions[key]
   const li = document.createElement('li')
@@ -27,7 +27,7 @@ export async function readSettlement(bin = 'B') {
   const expected = sample.transactions.settlement
   if (!res.ok || data.hash !== expected.hash || data.ledger !== expected.ledger ||
       data.balanceId !== sample.balanceId) throw Error('Unverified testnet result')
-  return data
+  return { ...data, duplicate: sample.transactions.duplicate }
 }
 
 const button = document.getElementById('verifyRun')
