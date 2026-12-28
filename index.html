@@ -28,7 +28,7 @@
 </nav>
 <main id="home" class="col">
  <header class="page-head"><h1>CupRelay</h1><button id="start" class="action">Find a return bin <svg><use href="#i-arrow"/></svg></button></header>
- <p class="lead">Café closed? Leave your cup at a partner bin. Get your deposit back after pickup.<br> <span class="notice">Local demo · Fictional cafés · No funds move</span></p>
+ <p class="lead">Café closed? Return your cup at either partner bin. You get the deposit back after pickup. Only one café earns the fee.<br> <span class="notice">Local demo · Fictional cafés · No funds move</span></p>
  <details id="guide" class="guide">
   <summary>How to test a return · 2 min</summary>
   <ol>
@@ -45,7 +45,7 @@
   <p>One cup, two eligible bins. In a separate testnet run, Harbor and Loop signed together to release 10 test XLM to the guest and 1 to Harbor. Park’s second claim failed.</p>
   <ol id="testnetSteps"></ol>
   <button class="action" id="verifyRun">Verify on Stellar</button>
-  <p role="status" id="runStatus">Read the recorded transactions without a wallet. This sends no payment.</p>
+  <p role="status" id="runStatus">Check four records and the payout amounts without a wallet. No payment is sent.</p>
   <p class="fine">Records come from Stellar’s Horizon API. The <a href="https://developers.stellar.org/docs/networks" target="_blank" rel="noreferrer">free test network ↗</a> uses test funds and periodically clears its history.</p>
   <p class="fine">Follow the <a href="https://github.com/woorichicken/cuprelay/blob/main/stellar/TESTING.md" target="_blank" rel="noreferrer">developer guide ↗</a> to check both signatures and see why the other attempts failed.</p>
  </details>
@@ -68,8 +68,8 @@
 <main id="records" class="col" hidden></main>
 <main id="fees" class="col" hidden>
  <header class="page-head"><h1>Pickup costs</h1><a href="#pickups" class="sub">Café pickups</a></header>
- <p class="lead">How many cups would cover one pickup? Change the assumptions below to find your break-even fee.</p>
- <div class="result" aria-live="polite"><span id="marginLabel"></span><b id="margin"></b><span id="minimum"></span></div>
+ <p class="lead">How many cups would cover one pickup? Try your own costs. XLM is Stellar’s currency.</p>
+ <div class="result" aria-live="polite"><span id="marginLabel"></span><b id="margin"></b><span id="cupTarget"></span><span id="minimum"></span></div>
  <form id="calculator" class="sec">
  <h2>One pickup · editable example</h2>
  <label>Cups collected<input type="number" required min="1" max="10000" value="12" id="volume"></label>

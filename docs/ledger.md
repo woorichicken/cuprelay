@@ -36,6 +36,7 @@ const desk = await response.json()
 | Event type | Fields in addition to `type` and `rentalId` |
 | --- | --- |
 | `choose`, `conflict` | `bin` of B or C |
+| `compare` | After drop-off, send `bin` B or C and `code` CUP-07. A competing bin or three repeat reports at the original bin puts both credits on hold. |
 | `scan` | `code` for the bin or cup |
 | `resolve` | `role: 'collector'`, original `bin`, `code: 'CUP-07'` |
 | `verify` | Same fields as resolve, plus `xdr` from `buildSettlement({rentalId, bin})`. Optional `rejectRole` of guest or the selected bin simulates a failed payment. |

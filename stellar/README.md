@@ -69,10 +69,11 @@ The 72 hex characters in `balanceId` encode a version-zero tag and SHA-256 of St
 
 The Node tests read the raw fields, verify address checksums, memo padding, operation order, fees and bounds, and reject single-byte edits. They exercise both claim orders, collection holds, atomic failure and retries.
 
-From the repository root, use the optional SDK steps in [the main README](../README.md#verify-the-transaction-format). For an offline alternative, supply a local CommonJS copy of the published `@stellar/stellar-sdk` 13.3.0 browser bundle `dist/stellar-sdk-minimal.min.js`.
+From the repository root, install the pinned `@stellar/stellar-sdk` 17.4.0 and run the offline checks. See [the developer guide](TESTING.md) for separate read-only and fresh testnet runs.
 
 ```sh
-node ../test/sdk-check.mjs /path/to/sdk.cjs
+npm ci --ignore-scripts --no-audit --no-fund
+npm run test:sdk
 ```
 
 The check constructs 32 funding and 64 settlement proposals independently with the SDK, including memo lengths 1–28 and app rental IDs. It decodes, re-encodes and byte-compares the envelopes. It also checks alternative funding terms with the same predicted ID and a claim missing both payments.

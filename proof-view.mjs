@@ -18,16 +18,24 @@ for (const [key, title] of [
   steps.append(li)
 }
 
+export async function readSettlement() {
+  const res = await fetch('/api/proof', {
+    cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(12000)
+  })
+  const data = await res.json()
+  const expected = proof.transactions.settlement
+  if (!res.ok || data.hash !== expected.hash || data.ledger !== expected.ledger ||
+      data.balanceId !== proof.balanceId) throw Error('Unverified testnet result')
+  return data
+}
+
 const button = document.getElementById('verifyRun')
 const status = document.getElementById('runStatus')
 button.onclick = async () => {
   button.disabled = true
   status.textContent = 'Reading four testnet transactions…'
   try {
-    const res = await fetch('/api/proof',{cache:'no-store',credentials:'omit'})
-    const data = await res.json()
-    if (!res.ok || data.hash !== proof.transactions.settlement.hash || data.balanceId !== proof.balanceId)
-      throw Error()
+    const data = await readSettlement()
     status.textContent = 'Verified on Stellar testnet · Ledger '+data.ledger+
       '. Four records match. The 10 + 1 payout succeeded once. Both failed attempts are recorded.'
   } catch {

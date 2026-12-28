@@ -164,7 +164,12 @@ function calculate(){
   const fmt=cents=>(cents/100).toFixed(2)+' XLM'
   $('marginLabel').textContent=valid?(net<0?'Shortfall per pickup':net?'Left after washing and travel':'Break-even pickup'):'Check the highlighted values'
   $('margin').textContent=valid?fmt(Math.abs(net)):'—'
-  $('minimum').textContent=valid?'Minimum fee per cup · '+fmt(wash+Math.ceil(trip/cups)):'Use a whole number of cups and non-negative costs.'
+  $('minimum').textContent=valid?'Minimum fee per cup · '+fmt(wash+Math.ceil(trip/cups)):
+    !$('volume').validity.valid?'Enter 1 to 10,000 whole cups.':'Use non-negative costs with up to two decimal places.'
+  const margin=fee-wash
+  const minimum=margin>0?Math.max(1,Math.ceil(trip/margin)):margin===0&&trip===0?1:null
+  $('cupTarget').textContent=!valid?'':minimum===null?'No volume covers these costs at this fee.':
+    minimum===1?'1 cup covers a pickup.':minimum+' cups needed to cover a pickup.'
 }
 $('calculator').oninput=calculate
 $('calculator').onsubmit=e=>e.preventDefault()
@@ -174,7 +179,7 @@ function formatDistance(meters){
 }
 function locations(){
   const places=Object.entries(stores).map(([id,s])=>({...s,id,meters:position?distance(position,s.coords):s.distance})).sort((a,b)=>a.meters-b.meters)
-  return places.map(s=>'<button class="place" id="choose'+s.id+'" data-name="'+s.name.toLowerCase()+'"><span class="tile pin"><svg><use href="#i-bin"/></svg></span><span><b>'+s.name+'</b><em>'+s.address+'</em><em>Bin open 24 hours · Pickup at 9 AM</em></span><strong>'+formatDistance(s.meters)+' →</strong></button>').join('')
+  return places.map(s=>'<button class="place" id="choose'+s.id+'" data-name="'+s.name.toLowerCase()+'"><span class="tile pin"><svg><use href="#i-bin"/></svg></span><span><b>'+s.name+'</b><em>'+s.address+'</em><em>Open 24h · Pickup 9&nbsp;AM</em></span><strong>'+formatDistance(s.meters)+' →</strong></button>').join('')
 }
 async function scanCamera(){
   stopCamera()
@@ -217,7 +222,7 @@ async function submitCode(code,reject=false,redirectFee=false){
 }
 function scanner(isBin,isCollector){
   const sample=isBin?stores[state.bin].code:'CUP-07'
-  return '<div class="scan"><img src="'+sample+'.svg" alt="Sample QR"><div><small>DEMO LABEL</small><h3>'+sample+'</h3><a href="codes.html" target="_blank" rel="noopener">Print labels ↗</a></div></div>'+
+  return '<div class="scan"><img src="'+sample+'.svg" alt="Sample QR"><div><small>DEMO LABEL</small><h3>'+sample+'</h3><a href="'+(cloud?'/codes':'codes.html')+'" target="_blank" rel="noopener">Print labels ↗</a></div></div>'+
     action(isCollector?'verify':isBin?'sampleB':'sampleCup',isCollector?'Scan collected cup · sample':isBin?'Use bin code · sample':'Use cup code · sample')+
     '<video id="camera" autoplay muted playsinline hidden></video><form id="manual"><label for="code">Or type the printed code</label><div><input id="code" maxlength="28" required autocomplete="off"><button>Check</button></div></form>'+
     (window.BarcodeDetector&&navigator.mediaDevices?action('scan','Scan with camera',true):'')+
@@ -255,22 +260,32 @@ function attachSharedControls(s){
   if(s.step!=='receipt')return
   const box=document.createElement('section')
   box.className='handoff'
-  box.innerHTML='<a class="sub" href="#testnet">See a verified testnet run →</a>'+action('queryLedger','Check demo balance',true)+'<p class="live-status" role="status">This browser receipt is a simulation. The verified testnet run uses a separate balance.</p>'
+  box.innerHTML='<strong>Did the same split work on Stellar?</strong>'+
+    '<p>Compare this simulation with a separate testnet return at Harbor. This check sends no payment.</p>'+
+    action('queryLedger','Compare with Stellar',true)+
+    '<p class="live-status" role="status"></p><a class="sub" href="#testnet">View the four testnet records →</a>'
   desk.querySelector('.tools').insertBefore(box,$('inspect').parentElement)
-  const status=box.querySelector('p'), button=$('queryLedger')
-  bind('queryLedger',async()=>{
+  const status=box.querySelector('.live-status'), button=box.querySelector('#queryLedger')
+  button.onclick=async()=>{
     button.disabled=true
-    status.textContent='Looking up the balance…'
+    status.textContent='Reading the settlement and both failed attempts…'
     try{
-      const response=await fetch('/api/testnet',{headers:roomHeaders,cache:'no-store'})
-      if(!response.ok)throw Error()
-      const data=await response.json()
-      const {buildSettlement}=await import('./stellar/settlement.mjs')
-      if(data.balanceId!==buildSettlement(s).balanceId)throw Error()
-      status.textContent='Stellar testnet · Ledger '+data.ledger+' · '+(data.present?'Balance found. Its origin is unverified.':'No open balance found.')+' This receipt is simulated. Nothing was submitted.'
-    }catch{status.textContent='Could not verify this balance. Refresh the receipt and try again.'}
+      const {readSettlement}=await import('./proof-view.mjs')
+      const {hash,ledger}=await readSettlement()
+      const sameSplit=s.guest===10&&s.cafe===1
+      const match=sameSplit?'The 10 + 1 split matches.':'The amounts differ.'
+      const collector=s.bin==='B'?'Both examples use Harbor.':'Your demo used Park. The testnet run paid Harbor.'
+      status.textContent=match+' '+collector+' Stellar testnet · Ledger '+ledger+
+        '. A failed fee cancelled the refund. The second bin received 0. '
+      const link=document.createElement('a')
+      link.href='https://horizon-testnet.stellar.org/transactions/'+hash+'/operations'
+      link.textContent='See the three operations · '+hash.slice(0,10)+'… ↗'
+      link.target='_blank'
+      link.rel='noreferrer'
+      status.append(link)
+    }catch{status.textContent='Testnet records unavailable. Your simulated receipt has not changed.'}
     finally{button.disabled=false}
-  })
+  }
 }
 function normalizeBin(value){
   const code=value.trim().toUpperCase()

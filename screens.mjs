@@ -45,8 +45,8 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance})
         id,label:store.name.split(' ')[0],meters:position?distance(position,store.coords):store.distance
       })).sort((a,b)=>a.meters-b.meters)
       const labels=points.map(({id,label,meters},i)=>'<button id="pin'+id+'" class="marker '+(i?'':'nearest')+'">'+label+' · '+formatDistance(meters)+'</button>').join('')
-      const origin=position?'':'<circle cx="154" cy="66" r="5" fill="#0064d4" stroke="white" stroke-width="2"/><text x="165" y="82" font-size="12" fill="#153732">Sample start</text>'
-      const map='<details class="map" open><summary>Bin locations · sample map</summary><div class="canvas"><svg viewBox="0 0 330 127" preserveAspectRatio="none" aria-hidden="true"><rect width="330" height="127" fill="#e4edda"/><path d="M-5 105L336 12M68 0L106 130M218 0L252 130M0 41H332" stroke="#fffef9" stroke-width="10"/><path d="M0 96Q70 69 122 106T330 86V127H0" fill="#91c6c0"/>'+origin+'</svg>'+labels+'</div></details>'
+      const origin=position?'':'<span class="sample-origin">Sample start</span>'
+      const map='<details class="map" open><summary>Bin locations · sample map</summary><div class="canvas"><svg viewBox="0 0 330 127" preserveAspectRatio="none" aria-hidden="true"><rect width="330" height="127" fill="#e4edda"/><path d="M-5 105L336 12M68 0L106 130M218 0L252 130M0 41H332" stroke="#fffef9" stroke-width="10"/><path d="M0 96Q70 69 122 106T330 86V127H0" fill="#91c6c0"/></svg>'+origin+labels+'</div></details>'
       const body=map+'<input type="search" id="search" aria-label="Search partner cafés" placeholder="Search partner cafés"><div id="places">'+locations()+'</div><p id="none" hidden>No matches. Try Harbor or Park.</p>'+action('locate',position?'Use sample distances':'Use my location',true)+'<p class="fine" id="loc">'+(position?'Approximate distance to fictional New York bins. Accuracy ±'+Math.round(position[2])+' m.':'Sample distances in New York · Your location stays on this device.')+'</p>'
       return {title,intro,body}
     },

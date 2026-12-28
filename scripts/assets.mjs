@@ -13,6 +13,7 @@ for (const name of files) {
   const data = readFileSync(join(root, name))
   writeFileSync(target, name === 'index.html'
     ? data.toString().replace('<html lang="en">','<html lang="en" data-shared-desk>')
+      .replaceAll('href="codes.html"', 'href="/codes"')
       .replace('</head>', '<link rel="stylesheet" href="feedback.css"><script type="module" src="feedback.mjs"></script><script type="module" src="proof-view.mjs"></script></head>')
       .replace('Local demo ·','Shared demo ·').replace('Local simulation ·','Shared simulation ·')
     : data)

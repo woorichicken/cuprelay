@@ -10,6 +10,9 @@ A reusable cup return desk for after hours. A guest leaves a cup at another caf�
 
 ## Stellar testnet
 
+The collecting café is unknown at checkout. Locking a separate refund for each possible collector would require funding the same return twice. CupRelay instead gives both collectors a claim on one deposit. Stellar enforces one use of that balance. Loop must still check the destination and amounts before signing. A copied QR cannot tell Loop who has the physical cup.
+
+
 This run used **Protocol 30**, Node 22.24 and **@stellar/stellar-sdk 17.4.0**. Start with Node 22.13 or later. From the repository root, verify the published transaction hashes without a wallet.
 
 ```sh
@@ -42,7 +45,7 @@ No account, wallet or hardware is required. You can play both roles on one phone
 2. **Handoff** — Select **Copy pickup link**. Open it on a second device or in a private window. The same rental should still be pending. Opening the homepage in a separate browser without this link gives an independent desk.
 3. **Collector** — Choose **Next morning → Scan collected cup**. Expect a simulated 10 XLM refund and 1 XLM pickup fee. Back on the first device, use **Refresh receipt** or return to the tab. Both devices should show the same receipt.
 4. **Repeat** — Scan the same cup again. Additional payout should be zero. Verify that **Café pickups** lists one completed entry for that rental.
-5. **Compare with Stellar** — Press **Check demo balance**. The Worker checks the network passphrase and reads the predicted balance ID from the current testnet ledger. Compare the ID under **Inspect unsigned Stellar draft**. Expect no open balance for the fictional fixture. Absence does not prove a payout. The lookup never signs or submits anything. For the recorded testnet settlement, open **View the Stellar testnet settlement → Verify on Stellar** on the home page. A network failure is reported as unavailable.
+5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four records and the three settlement operations. It opens no wallet and submits nothing. For a Park return it explicitly names the difference. The separate testnet run paid Harbor. Follow the transaction link to inspect the operations. A network failure leaves the simulation unchanged.
 6. **Conflict** — Start a new rental, drop at Park, then choose **Demo controls → Test a second bin claim**. Expect a hold and zero paid.
 
 A shared link grants both demo roles, including permission to reset this desk. Use only sample data. Records expire after 24 hours without changes. This is a prototype with no employee authentication. The hosted desk uses a Cloudflare Durable Object per room. The server checks each transition, serializes concurrent events and retains up to 30 previous rentals. Browser location and camera data stay on the device.
@@ -120,7 +123,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run test:sdk
 ```
 
-The SDK independently rebuilds 32 funding and 64 settlement drafts and compares every byte. It also decodes two example approval configurations and checks altered fee destinations. This confirms the encoding only. For an offline alternative, see [Independent verification](stellar/README.md#independent-verification).
+The SDK independently rebuilds 32 funding and 64 settlement drafts and compares every byte. It also decodes two example approval configurations and checks altered fee destinations. This confirms the encoding only. For details, see [Independent verification](stellar/README.md#independent-verification).
 
 ### Optional read-only testnet check
 
