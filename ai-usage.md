@@ -14,3 +14,5 @@ All cafés, people in the scenario, balances and prices are fictional. The work 
 The chapter cards use rendered text in Avenir Next, Georgia Italic and Menlo. No font files are included. The private edit used a system-generated voice. Its audio is omitted from this repository. The companion VTT is a text transcript of the captions.
 
 On December 28, Codex added the Cloudflare shared desk, two-device instructions, read-only Stellar lookup and related tests. The video predates the hosted handoff.
+
+Later on December 28, Codex assisted with testnet integration, SDK migration, the anonymous feedback panel, copy and layout changes, duplicate-label review and tests. The published testnet transaction references are from an actual Protocol 30 run. Independent merchant participation and physical delivery were not tested. The recorded video demonstrates the earlier simulation.

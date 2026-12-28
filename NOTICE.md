@@ -4,7 +4,7 @@ This review copy includes the CupRelay application, tests, diagrams, screen capt
 
 | Component | Use | License information |
 |---|---|---|
-| @stellar/stellar-sdk 13.3.0 | Optional developer check of unsigned transaction encoding | Apache-2.0 as distributed with the SDK |
+| @stellar/stellar-sdk 17.4.0 | Developer checks and testnet settlement script | Apache-2.0 as distributed with the SDK |
 | qrcode-generator 2.0.4 | Generated the three sample labels during production | MIT as distributed with the generator |
 
-Neither library is bundled in the runtime. The npm lockfile records development package versions and integrity values. Package licenses remain with their respective distributions. The project has no affiliation with the named cafés, Muse or Stellar Development Foundation. All café names in the demo are fictional.
+Neither library is bundled in the browser or Worker runtime. The npm lockfile records development package versions and integrity values. Package licenses remain with their respective distributions. The project has no affiliation with the named cafés, Muse or Stellar Development Foundation. All café names in the demo are fictional.

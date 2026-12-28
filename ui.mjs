@@ -13,7 +13,7 @@ const read=()=>{
        ['find','bin','cup','ready','pending','hold','collect','missing','receipt'].includes(data.step) &&
        (data.step==='find'||Object.hasOwn(stores,data.bin)) &&
        [data.guest,data.cafe,data.failures,data.checks,data.conflicts].every(Number.isSafeInteger) &&
-       (data.step!=='hold'||Object.hasOwn(stores,data.conflictBin)))return data
+       (data.step!=='hold'||['labels','repeats'].includes(data.holdReason)||Object.hasOwn(stores,data.conflictBin)))return data
   }catch{/* private window */}
   return memory
 }
@@ -27,11 +27,24 @@ function stopCamera(){
 }
 const shared=location.protocol!=='file:'
 const cloud=document.documentElement.hasAttribute('data-shared-desk')
+const pickupLink=/^#join=([0-9a-f]{32})(?:&rental=(CR-007-\d{2,12}))?$/
+let linkedRental
+function setLinkedRental(id){
+  linkedRental=id
+  try{
+    if(id)sessionStorage.setItem('cuprelay.linked',id)
+    else sessionStorage.removeItem('cuprelay.linked')
+  }catch{}
+}
 function openDesk(){
-  const incoming=/^#join=([0-9a-f]{32})$/.exec(location.hash)?.[1]
+  const incoming=pickupLink.exec(location.hash)
   let saved
-  try{saved=sessionStorage.getItem('cuprelay.room')}catch{}
-  const id=incoming||(/^[0-9a-f]{32}$/.test(saved)?saved:crypto.randomUUID().replaceAll('-',''))
+  try{
+    saved=sessionStorage.getItem('cuprelay.room')
+    linkedRental=sessionStorage.getItem('cuprelay.linked')
+  }catch{}
+  const id=incoming?.[1]||(/^[0-9a-f]{32}$/.test(saved)?saved:crypto.randomUUID().replaceAll('-',''))
+  if(incoming)setLinkedRental(incoming[2])
   try{sessionStorage.setItem('cuprelay.room',id)}catch{}
   if(incoming) history.replaceState(null,'','#return')
   return id
@@ -77,6 +90,19 @@ async function refresh(event,quiet=false){
       if(number!==requestNumber||page!==pageId())return
       past=snapshot.history
       next=snapshot.state
+      if(cloud&&linkedRental){
+        if(event?.type==='reset'&&linkedRental===event.rentalId)setLinkedRental(null)
+        else if(linkedRental!==next.rentalId||!next.droppedAt){
+          stopCamera()
+          $(page).innerHTML='<header class="page-head"><h1>Pickup link expired</h1></header><p class="lead">This return is no longer active. Ask for the current pickup link.</p><button class="sub" id="leaveDesk">Start a separate demo</button>'
+          bind('leaveDesk',()=>{
+            setLinkedRental(null)
+            try{sessionStorage.removeItem('cuprelay.room')}catch{}
+            location.reload()
+          })
+          return
+        }
+      }
     }else next=offlineEvent(event)
     if(quiet&&$(page).querySelector('.top,.page-head')&&state&&JSON.stringify(state)===JSON.stringify(next)&&!$('reloadDesk'))return
     state=next
@@ -92,12 +118,13 @@ async function refresh(event,quiet=false){
   }
 }
 function route(){
-  if(cloud&&/^#join=[0-9a-f]{32}$/.test(location.hash)){location.reload();return}
+  if(cloud&&pickupLink.test(location.hash)){location.reload();return}
   if(location.hash==='#guide')$('guide').open=true
+  if(cloud&&location.hash==='#testnet')$('testnet').open=true
   stopCamera()
   const page=pageId()
   document.querySelectorAll('main').forEach(el=>el.hidden=el.id!==page)
-  document.querySelectorAll('.tab').forEach(el=>{
+  document.querySelectorAll('.rail a.tab').forEach(el=>{
     if(el.hash===(location.hash||'#home'))el.setAttribute('aria-current','page')
     else el.removeAttribute('aria-current')
   })
@@ -105,7 +132,8 @@ function route(){
     $(page).innerHTML='<p role="status">Loading the return…</p>'
     refresh()
   }
-  if(location.hash==='#guide')$('guide').scrollIntoView()
+  if(cloud&&location.hash==='#testnet')$('testnet').scrollIntoView()
+  else if(location.hash==='#guide')$('guide').scrollIntoView()
   else window.scrollTo(0,0)
 }
 function change(event){
@@ -115,15 +143,17 @@ function change(event){
 function showRecords(){
   const entries=[state,...past]
   const counted=entries.filter(s=>s.step==='receipt')
-  const review=entries.filter(s=>['missing','hold'].includes(s.step))
+  const review=[state].filter(s=>['missing','hold'].includes(s.step))
   const statuses={pending:'Awaiting pickup',collect:'Being checked',missing:'Missing cup',hold:'Conflicting bins',receipt:'Collected'}
   $('records').innerHTML='<header class="page-head"><h1>Café pickups</h1><a href="#return" class="action">Open return</a></header>'+
     '<p class="lead">'+storageLabel()+' · Current rental and up to 30 past examples. Archived rentals are read-only.</p>'+
     '<div class="totals"><small>SIMULATED · NO FUNDS MOVED</small><p>Collected <b>'+counted.length+'</b></p><p>On hold <b>'+review.length+'</b></p><p>Pickup fees <b>'+counted.reduce((n,s)=>n+s.cafe,0)+' XLM</b></p></div>'+
     '<section class="sec"><h2>Cup 07 · Newest first</h2>'+entries.map((s,i)=>{
-      const label=Object.hasOwn(statuses,s.step)?statuses[s.step]:i?'Archived before drop-off':'Not dropped off'
+      const held=s.holdReason==='labels'?'Check labels':s.holdReason==='repeats'?'Repeated returns':'Conflicting bins'
+      const progress=s.step==='hold'?held:statuses[s.step]||'Not dropped off'
+      const label=i&&s.step!=='receipt'?'Archived · No payout':progress
       const count=(n,name)=>n?n+' '+name+(n===1?'':'s'):''
-      const notes=[count(s.checks,'repeat scan'),count(s.conflicts,'bin conflict'),count(s.failures,'failed check')].filter(Boolean)
+      const notes=[count(s.checks,'repeat scan'), count(s.repeats,'repeat report'), count(s.conflicts,'bin conflict'), count(s.failures,'failed check'),s.reviewed?'Cup reviewed':''].filter(Boolean)
       return '<'+(i?'div':'a href="#return"')+' class="row"><span class="tile '+(s.step==='receipt'?'green':review.includes(s)?'warm':'pin')+'"><svg><use href="#i-'+(s.step==='receipt'?'fee':review.includes(s)?'bin':'tray')+'"/></svg></span><span><b>'+s.rentalId+' · '+label+(i?'':' →')+'</b><em>'+(stores[s.bin]?.name||'No bin selected')+' · Guest +'+s.guest+' · Café +'+s.cafe+' XLM</em>'+(notes.length?'<em>'+notes.join(' · ')+'</em>':'')+'</span></'+(i?'div':'a')+'>'
     }).join('')+'</section><a href="#fees" class="sub">Check pickup costs</a>'
 }
@@ -178,7 +208,7 @@ async function submitCode(code,reject=false,redirectFee=false){
   if(!['CUP-07',...Object.values(stores).map(s=>s.code)].includes(code))code='INVALID'
   if(state.step==='collect'){
     try{
-      const bin=Object.keys(stores).find(id=>stores[id].code===$('collectorBin').value.trim().toUpperCase())
+      const bin=normalizeBin($('collectorBin').value)
       txModule=await import('./stellar/settlement.mjs')
       const xdr=redirectFee?txModule.buildSettlement({rentalId:state.rentalId,bin:state.bin==='B'?'C':'B'}).xdr:preview()?.xdr
       await change({type:'verify',code,role:'collector',bin,xdr,rejectRole:reject?state.bin:null})
@@ -210,9 +240,11 @@ function attachSharedControls(s){
     bar.innerHTML='<p>Try two devices. Anyone with the link can act as either role and see this demo’s history.</p>'+
       action('shareDesk','Copy pickup link',true)+action('refreshDesk','Refresh receipt',true)+
       '<input id="pickupLink" hidden readonly aria-label="Pickup link"><p id="shareStatus" role="status"></p>'
-    desk.querySelector('.tools').prepend(bar)
+    const mode=desk.querySelector('.mode')
+    if(mode)mode.before(bar)
+    else desk.querySelector('.tools').append(bar)
     bind('shareDesk',async()=>{
-      const link=location.origin+location.pathname+'#join='+room
+      const link=location.origin+location.pathname+'#join='+room+'&rental='+s.rentalId
       const box=$('pickupLink'), status=$('shareStatus')
       box.value=link
       try{await navigator.clipboard.writeText(link);status.textContent='Copied. Open this link on the collector’s device.'}
@@ -223,7 +255,7 @@ function attachSharedControls(s){
   if(s.step!=='receipt')return
   const box=document.createElement('section')
   box.className='handoff'
-  box.innerHTML=action('queryLedger','Check Stellar testnet',true)+'<p class="live-status" role="status">Read the predicted balance on the live testnet. No transaction will be sent.</p>'
+  box.innerHTML='<a class="sub" href="#testnet">See a verified testnet run →</a>'+action('queryLedger','Check demo balance',true)+'<p class="live-status" role="status">This browser receipt is a simulation. The verified testnet run uses a separate balance.</p>'
   desk.querySelector('.tools').insertBefore(box,$('inspect').parentElement)
   const status=box.querySelector('p'), button=$('queryLedger')
   bind('queryLedger',async()=>{
@@ -240,10 +272,26 @@ function attachSharedControls(s){
     finally{button.disabled=false}
   })
 }
+function normalizeBin(value){
+  const code=value.trim().toUpperCase()
+  return Object.keys(stores).find(id=>stores[id].code===code)
+}
+function normalizeCup(value){
+  return value.trim().toUpperCase()==='CUP-07'?'CUP-07':'INVALID'
+}
 function bindScreen(s,bin,other){
   for(const bin of Object.keys(stores))for(const prefix of ['choose','pin'])bind(prefix+bin,()=>change({type:'choose',bin}))
-  for(const type of ['drop','back','collect','reset','retry','missing','found'])bind(type,()=>change({type}))
-  bind('resolve',()=>change({type:'resolve',role:'collector',bin:s.bin,code:'CUP-07'}))
+  for(const type of ['drop','back','collect','retry','missing','found'])bind(type,()=>change({type}))
+  bind('reset',()=>{
+    if(['pending','collect','hold','missing'].includes(s.step)&&
+       !window.confirm('Archive this unpaid return? You will no longer be able to collect it, and the pickup link will close.'))return
+    change({type:'reset'})
+  })
+  bind('resolve',()=>change({type:'resolve',role:'collector',bin:normalizeBin($('reviewBin').value),code:normalizeCup($('reviewCup').value)}))
+  if($('comparePair'))$('comparePair').onsubmit=e=>{
+    e.preventDefault()
+    change({type:'compare',bin:normalizeBin($('otherBin').value),code:normalizeCup($('otherCup').value)})
+  }
   bind('conflict',()=>change({type:'conflict',bin:other}))
   bind('scan',scanCamera)
   bind('wrongFee',()=>submitCode('CUP-07',false,true))
@@ -255,12 +303,21 @@ function bindScreen(s,bin,other){
   for(const id of ['sampleCup','verify'])bind(id,()=>submitCode('CUP-07'))
   if($('manual'))$('manual').onsubmit=e=>{e.preventDefault();submitCode($('code').value)}
   if($('search'))$('search').oninput=e=>{
-    for(const el of document.querySelectorAll('.place'))el.hidden=!el.dataset.name.includes(e.target.value.trim().toLowerCase())
-    $('none').hidden=!!document.querySelector('.place:not([hidden])')
+    const query=e.target.value.trim().toLowerCase()
+    for(const id of Object.keys(stores)){
+      const place=$('choose'+id)
+      $('pin'+id).hidden=place.hidden=!place.dataset.name.includes(query)
+    }
+    $('none').hidden=!!desk.querySelector('.place:not([hidden])')
   }
   bind('locate',()=>{
     if(position){position=null;render();return}
-    const denied=()=>{if($('loc'))$('loc').textContent='Location unavailable. Choose by name or use sample distances.'}
+    const notice=$('loc')
+    const denied=()=>{
+      if(desk.hidden||!notice.isConnected)return
+      notice.textContent='Location unavailable. Choose by name or use sample distances.'
+      notice.scrollIntoView({block:'nearest'})
+    }
     if(!navigator.geolocation)return denied()
     $('loc').textContent='Finding your location…'
     navigator.geolocation.getCurrentPosition(({coords})=>{
@@ -278,7 +335,7 @@ function bindScreen(s,bin,other){
     $('xdr').textContent=JSON.stringify({...tx,competingClaim:{bin:other,balanceId:alternate.balanceId,xdr:alternate.xdr}},null,2)
   }).catch(()=>{if($('xdr'))$('xdr').textContent='Preview unavailable.'})
 }
-document.querySelectorAll('.tab').forEach((el,i)=>el.dataset.name=['Home','Return','Pickups','Costs','Labels'][i])
+document.querySelectorAll('.rail a.tab').forEach((el,i)=>el.dataset.name=['Home','Return','Pickups','Costs','Labels'][i])
 for(const id of ['start','bottomStart'])bind(id,()=>{location.hash='return'})
 window.addEventListener('hashchange',route)
 window.addEventListener('pagehide',stopCamera)

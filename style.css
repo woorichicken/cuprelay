@@ -46,8 +46,8 @@ b,strong,h2,h3{font-weight:var(--weight-medium)}
 .action,.tools form button{background:var(--brand);color:white}
 .sub,#reset{color:var(--brand);background:var(--color-fill)}
 .action:hover,.scene:hover .player{opacity:.86}
-.scene{display:block;width:100%;position:relative;border-radius:var(--radius-thumb);overflow:hidden;background:#153732}
-.scene img{width:100%;display:block}
+.scene{display:block;width:100%;position:relative;border-radius:var(--radius-thumb);overflow:hidden;aspect-ratio:1360/540}
+.scene img{width:100%;display:block;aspect-ratio:1360/540}
 .player{position:absolute;left:18px;bottom:18px;background:var(--color-page);border-radius:var(--radius-pill);display:flex;align-items:center;gap:7px;font-size:14px;font-weight:500;padding:9px 16px 9px 12px}
 .player span,.row>svg,.row em,small,.fine,footer,.place em{color:var(--color-ink-2)}
 .player svg,.row>svg{width:18px;height:18px}
@@ -174,3 +174,39 @@ html:not([data-shared-desk]) .only-cloud{display:none}
 .handoff .sub{margin:6px 6px 0 0}
 .handoff p,.live-status{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .handoff input{width:100%;font-size:16px;padding:8px;margin-top:10px}
+
+.trail{margin:var(--space-4) 0;background:var(--color-fill);padding:14px 18px;border-radius:var(--radius-thumb)}
+.trail.flagged{background:var(--color-warning-fill);color:#633410}
+.trail.flagged small{color:inherit}
+.trail ul{list-style:none}
+.trail li{display:flex;gap:10px;align-items:baseline;font-size:14px;padding-top:8px}
+.trail li:before{content:"";width:8px;height:8px;align-self:center;flex-shrink:0;background:var(--color-success);border-radius:50%}
+.trail.flagged li:before{background:var(--color-warning)}
+.trail li span{font-size:13px;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.comparison p,.pick p{font-size:15px;line-height:1.5}
+.comparison form,.pick{margin-bottom:10px}
+.comparison label,.pick label{margin-top:10px}
+.comparison input:invalid{border-color:var(--color-line)}
+.tools #collect,.tools #compare,.tools .handoff .sub{min-height:var(--size-hit)}
+.tools #resolve,.tools #missing{height:auto;padding:10px 14px;white-space:normal}
+.tools details summary{min-height:var(--size-hit);display:list-item;padding:11px 0}
+.tools .handoff+.mode{margin-top:16px}
+.tools .mode{padding-bottom:12px}
+@media (max-width:364px){
+ .tools .handoff .sub{width:100%;margin-right:0}
+ .trail{padding:12px}
+}
+
+.held-totals{padding:12px 18px}
+.held-totals p{margin-top:4px;font-size:15px}
+@media(max-width:700px){
+ html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .tools button,.tools input,.tools summary{scroll-margin-bottom:8px}
+ .tools .pick label{margin-top:6px}
+ .tools .pick p{margin:4px 0}
+}
+#testnet{scroll-margin:20px}
+#testnet summary{color:var(--brand)}
+#testnet li a{display:block;width:fit-content;font-size:14px;text-decoration:underline}
+#testnet button{margin:18px 0 8px;min-height:44px}
+#runStatus{font-size:14px}

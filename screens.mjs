@@ -1,5 +1,37 @@
 import { stores, distance } from './return.mjs'
 
+function reportDelay(first,second){
+  if(!Number.isFinite(first)||!Number.isFinite(second)||second<first)return 'Later report'
+  const seconds=Math.floor((second-first)/1000)
+  if(seconds<1)return 'Same second'
+  if(seconds<60)return seconds+'s later'
+  if(seconds<3600)return Math.floor(seconds/60)+'m later'
+  return Math.floor(seconds/3600)+'h later'
+}
+
+function comparison(){
+  return '<details class="comparison"><summary>Compare another return</summary>'+
+    '<p>Has cup 07 been reported again? Enter both labels from the other report. A copied label can look identical.</p>'+
+    '<form id="comparePair"><label for="otherBin">Bin code · HARBOR-B or PARK-C</label>'+
+    '<input id="otherBin" required maxlength="28" autocapitalize="characters" autocomplete="off">'+
+    '<label for="otherCup">Cup code · CUP-07</label>'+
+    '<input id="otherCup" required maxlength="28" autocapitalize="characters" autocomplete="off">'+
+    '<button id="compare" class="sub">Compare labels</button></form></details>'
+}
+
+function reviewTrail(s,bin){
+  if(!s.repeats&&!s.conflicts&&!s.holdReason&&!s.foundAt&&!s.checks)return ''
+  const row=(what,when)=>'<li><b>'+what+'</b><span>'+when+'</span></li>'
+  const rows=[row(bin.name,'First report')]
+  if(s.holdReason==='labels')rows.push(row(s.labelErrors+' label mismatches','At drop-off'))
+  if(s.repeats)rows.push(row(s.repeats+' repeat'+(s.repeats===1?'':'s')+' at this bin',reportDelay(s.droppedAt,s.repeatAt)))
+  if(s.conflicts&&stores[s.conflictBin])rows.push(row(stores[s.conflictBin].name,reportDelay(s.droppedAt,s.conflictAt)))
+  if(s.reviewed)rows.push(row('Cup located',bin.code))
+  if(s.foundAt&&!s.reviewed)rows.push(row('Missing cup found',s.step==='receipt'?'Codes matched':'Recheck required'))
+  if(s.checks)rows.push(row(s.checks+' extra scan'+(s.checks===1?'':'s'),'0 XLM added'))
+  return '<section class="trail'+(s.step==='hold'?' flagged':'')+'"><small>CUP 07 · RETURN CHECKS</small><ul>'+rows.join('')+'</ul></section>'
+}
+
 export function screen(s,bin,{action,scanner,locations,position,formatDistance}){
   const status={ready:'AFTER PICKUP',pending:'WAITING FOR COLLECTION',hold:'ON HOLD',missing:'ON HOLD'}
   const route=bin?'<div class="trip '+(s.step==='hold'||s.step==='missing'?'alert':'')+'"><svg><use href="#i-cup"/></svg>07 · Loop <svg><use href="#i-arrow"/></svg>'+bin.name+'</div>':''
@@ -39,32 +71,37 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance})
     },
     pending(){
       const title='Awaiting collection'
-      const intro='You can go. Your drop-off is recorded at '+bin.name+'. The refund waits for the 9 AM pickup.'
-      const body=pending+'<div class="mode"><small>DEMO · SWITCH ROLE</small>'+action('collect','Next morning · Collector view →',true)+'</div>'+'<details><summary>Demo controls</summary>'+action('conflict','Test a second bin claim',true)+'</details>'
+      const intro='You can leave now. '+bin.name+' checks the bin at 9 AM. Your refund waits until they find the cup.'
+      const body=pending+reviewTrail(s,bin)+'<div class="mode"><small>DEMO · SWITCH ROLE</small>'+action('collect','Next morning · Collector view →')+'</div>'+
+        comparison()+'<details><summary>Demo controls</summary>'+action('conflict','Test a second bin claim',true)+'</details>'
       return {title,intro,body}
     },
     hold(){
-      const title='Two bins. One cup.'
-      const intro=bin.name+' and '+stores[s.conflictBin].name+' both reported cup 07. Refund on hold. The collector must match the physical cup to the original bin.'
-      const body=pending+action('resolve','Demo · Verify cup at '+bin.name)
+      const title=s.holdReason==='labels'?'Labels need a second look':s.holdReason==='repeats'?'Repeated returns at one bin':'Two bins. One cup.'
+      const intro='Both payments are on hold. Check for cup 07 inside the original bin at '+bin.name+'.'
+      const body=reviewTrail(s,bin)+'<div class="totals held-totals"><small>ON HOLD · 0 PAID</small><p>10 XLM refund · 1 XLM pickup fee</p></div>'+
+        '<div class="pick"><small>COLLECTOR · PHYSICAL CHECK</small><p>A QR code alone cannot prove the cup is here. Only continue if you found the cup.</p>'+
+        '<label for="reviewBin">Original bin · sample prefilled</label><input id="reviewBin" value="'+bin.code+'" maxlength="28" autocomplete="off">'+
+        '<label for="reviewCup">Cup · sample prefilled</label><input id="reviewCup" value="CUP-07" maxlength="28" autocomplete="off"></div>'+
+        action('resolve','Demo · Found cup 07 in this bin')+action('missing','Report missing cup',true)
       return {title,intro,body}
     },
     collect(){
       const title='Check the collected cup'
-      const intro='9 AM at '+bin.name+'. '+(s.reviewed?'Second claim dismissed after review. ':'')+'Match the cup in the bin to the pending return.'
-      const body='<div class="pick"><small>MORNING PICKUP · 1 EXPECTED · 0 MATCHED</small><label for="collectorBin">Collected bin label · sample prefilled</label><input id="collectorBin" value="'+bin.code+'"></div>'+scanner(false,true)+action('missing','Report missing cup',true)+'<details><summary>Demo controls</summary>'+action('wrongFee','Try paying the other café',true)+action('failFee','Test a failed café payment',true)+'</details>'
+      const intro='9 AM at '+bin.name+'. '+(s.reviewed?'Review complete. Scan the physical cup to finish.':'Only scan the cup you found inside this bin.')
+      const body='<div class="pick"><small>MORNING PICKUP · 1 EXPECTED · 0 MATCHED</small><label for="collectorBin">Collected bin label · sample prefilled</label><input id="collectorBin" value="'+bin.code+'"></div>'+scanner(false,true)+action('missing','Report missing cup',true)+reviewTrail(s,bin)+comparison()+'<details><summary>Demo controls</summary>'+action('wrongFee','Try paying the other café',true)+action('failFee','Test a failed café payment',true)+'</details>'
       return {title,intro,body}
     },
     missing(){
       const title='Cup missing at pickup'
       const intro='1 receipt · 0 cups found · 1 mismatch at '+bin.name+'. Keep this receipt while the café checks the bin. Both payments are on hold.'
-      const body=pending+action('found','Cup located · Recheck codes')
+      const body=pending+reviewTrail(s,bin)+action('found','Cup located · Recheck codes')
       return {title,intro,body}
     },
     receipt(){
       const title=s.checks?'Already returned':'One return. Two payouts.'
       const intro=s.checks?'Additional payment +0. The original receipt is unchanged.':'The guest gets the full deposit. '+bin.name+' earns the collection fee from Loop Coffee.'
-      const body=totals+'<p class="fine">11 XLM total · No funds moved</p><div class="pair"><a class="sub" href="#pickups">Café pickups</a>'+action('retry','Demo · Scan the same cup again',true)+'</div><details><summary id="inspect">Inspect unsigned Stellar draft</summary><p>Unsigned testnet preview · No transaction submitted. The sample time window has expired.</p><p>Memo '+s.rentalId+' · 1 cup matched</p><div class="proof" id="proof"></div><details><summary>Raw envelope and payment fields</summary><pre id="xdr">Loading preview…</pre><button id="copy" class="sub">Copy unsigned XDR</button></details></details><p class="fine">Pilot plan · The collector washes the cup and sends it back to Loop on the next route. The pickup fee is meant to cover both steps.</p>'
+      const body=totals+reviewTrail(s,bin)+'<p class="fine">11 XLM total · No funds moved</p><div class="pair"><a class="sub" href="#pickups">Café pickups</a>'+action('retry','Demo · Scan the same cup again',true)+'</div><details><summary id="inspect">Inspect unsigned Stellar draft</summary><p>Unsigned testnet preview · No transaction submitted. The sample time window has expired.</p><p>Memo '+s.rentalId+' · 1 cup matched</p><div class="proof" id="proof"></div><details><summary>Raw envelope and payment fields</summary><pre id="xdr">Loading preview…</pre><button id="copy" class="sub">Copy unsigned XDR</button></details></details><p class="fine">Pilot plan · The collector washes the cup and sends it back to Loop on the next route. The pickup fee is meant to cover both steps.</p>'
       return {title,intro,body}
     }
   }

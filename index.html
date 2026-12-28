@@ -37,8 +37,16 @@
    <li><b>Repeat.</b> Scan the same cup again. Expect +0 additional payout and just one entry in Café pickups for this rental.</li>
    <li><b>Try a mismatch.</b> Start a new rental. After drop-off, choose Demo controls → Test a second bin claim. Both amounts stay on hold.</li>
   </ol>
-  <p class="only-cloud">Check Stellar testnet on a receipt reads the current ledger. The example is unsigned. No money moves and no wallet is required.</p>
+  <p class="only-cloud">Try Compare another return with PARK-C and CUP-07 after a Harbor drop. A collector must resolve the conflicting reports before payment. A copied label alone cannot prove delivery.</p>
   <a class="sub" href="#return">Start the test →</a>
+ </details>
+ <details id="testnet" class="guide only-cloud">
+  <summary>View the Stellar testnet settlement</summary>
+  <p>One cup, two eligible bins. In a separate testnet run, Harbor and Loop signed together to release 10 test XLM to the guest and 1 to Harbor. Park’s second claim failed.</p>
+  <ol id="testnetSteps"></ol>
+  <button class="action" id="verifyRun">Verify on Stellar</button>
+  <p role="status" id="runStatus">Read the recorded transactions without a wallet. This sends no payment.</p>
+  <p class="fine">Use <code>npm run testnet:verify</code> in the <a href="https://github.com/woorichicken/cuprelay#stellar-testnet" target="_blank" rel="noreferrer">source repository</a> to check both signatures and the failure reasons.</p>
  </details>
  <button id="watch" class="scene" aria-label="Watch the 85-second demo">
   <img src="harbor.svg" alt="A reusable cup travels from Loop Coffee to the outdoor bin at Harbor Coffee.">
@@ -64,7 +72,7 @@
  <form id="calculator" class="sec">
  <h2>One pickup · editable example</h2>
  <label>Cups collected<input type="number" required min="1" max="10000" value="12" id="volume"></label>
- <label>Pickup fee per cup (XLM)<input type="number" required min="0" max="1000" step="0.01" value="1" id="rate"></label>
+ <label>Pickup fee per cup (XLM)<input type="number" required min="0" max="11000" step="0.01" value="1" id="rate"></label>
  <label>Washing per cup (XLM)<input type="number" required min="0" max="1000" step="0.01" value="0.25" id="wash"></label>
  <label>Trip cost (XLM)<input type="number" required min="0" max="10000" step="0.01" value="6" id="trip"></label>
  </form>

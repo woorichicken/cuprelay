@@ -35,7 +35,7 @@ function checkEnvelope(xdr, expected, rentalId, count) {
   assert.equal(decoded.timeBounds.minTime, String(expected.timeBounds.minTime));
   assert.equal(decoded.timeBounds.maxTime, String(expected.timeBounds.maxTime));
   assert.equal(decoded.memo.type, 'text');
-  assert.equal(decoded.memo.value.toString(), rentalId);
+  assert.equal(Buffer.from(decoded.memo.value).toString('utf8'), rentalId);
   assert.equal(decoded.operations.length, count);
   for (const op of decoded.operations) assert.equal(op.source, undefined);
   assert.equal(decoded.toXDR(), xdr);
@@ -64,7 +64,7 @@ function checkRental(rentalId, sequence) {
   assert.ok(create.asset.isNative());
   assert.deepEqual(create.claimants.map(c => c.destination), [collectors.B, collectors.C]);
   for (const claimant of create.claimants) {
-    assert.equal(claimant.predicate.switch().name, 'claimPredicateUnconditional');
+    assert.equal(claimant.predicate.type, 'claimPredicateUnconditional');
   }
 
   for (const [i, bin] of ['B', 'C'].entries()) {

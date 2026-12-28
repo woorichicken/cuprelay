@@ -9,9 +9,11 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs stellar/*.test.mjs",
-    "test:sdk": "node test/sdk-check.mjs"
+    "test:sdk": "node test/sdk-check.mjs",
+    "testnet:run": "node scripts/testnet.mjs --new-testnet-run",
+    "testnet:verify": "node scripts/testnet.mjs --verify"
   },
   "devDependencies": {
-    "@stellar/stellar-sdk": "13.3.0"
+    "@stellar/stellar-sdk": "17.4.0"
   }
 }

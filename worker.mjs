@@ -1,3 +1,5 @@
+import { verifyRun } from './stellar/check-run.mjs'
+import { feedbackRoute, feedbackStorage } from './feedback-api.mjs'
 import { advance, validEvent } from './events.mjs'
 import { fresh } from './return.mjs'
 import { buildSettlement } from './stellar/settlement.mjs'
@@ -52,6 +54,7 @@ export class ReturnDesk {
   constructor(ctx) { this.ctx = ctx }
   async alarm() { await this.ctx.storage.deleteAll() }
   async fetch(req) {
+    if (new URL(req.url).pathname === '/api/feedback') return feedbackStorage(req, this.ctx)
     const event = req.method === 'POST' ? await req.json() : null
     const snapshot = await this.ctx.blockConcurrencyWhile(async () => {
       const db = this.ctx.storage
@@ -82,6 +85,11 @@ export class ReturnDesk {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url)
+    if (url.pathname === '/api/proof' && req.method === 'GET') {
+      try { return json(await verifyRun()) }
+      catch { return json({ error: 'Unable to confirm this run. Testnet history may have reset.' },503) }
+    }
+    if (url.pathname === '/api/feedback') return feedbackRoute(req, env)
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n')
     const routes = new Map([['/api/desk','GET'],['/api/testnet','GET'],['/api/event','POST']])
     if (routes.get(url.pathname) !== req.method) return json({ error: 'Unknown route.' }, 404)

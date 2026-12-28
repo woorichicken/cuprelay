@@ -20,3 +20,5 @@ coverage/
 
 .wrangler/
 public/
+
+*.testnet.json

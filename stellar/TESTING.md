@@ -1,0 +1,63 @@
+# Developer test guide
+
+CupRelay uses native Stellar claimable balances, payments and signer thresholds. No Soroban contract is deployed. The browser lets reviewers try a shared desk without creating keys. The independent testnet command creates and signs a new example using the same return policy and amounts.
+
+## Environment and references
+
+The Full Orbit Resources page lists Protocol 30 and JavaScript SDK 17.4.0 with Node 22.12+. Use Node 22.13+ for this repository because the local desk also uses built-in SQLite. Rust and the Stellar CLI are not needed for this JavaScript path.
+
+- Hackathon development resources https://dorahacks.io/hackathon/stellar-hacks-full-orbit/resources
+- Protocol and SDK versions https://developers.stellar.org/docs/networks/software-versions
+- Testnet, Friendbot, disposable accounts and resets https://developers.stellar.org/docs/networks
+- Native operations https://developers.stellar.org/docs/learn/fundamentals/transactions/list-of-operations
+
+## 1. Install and check the local examples
+
+Run from the repository root.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+npm run test:sdk
+```
+
+The offline checks cover the desk, repeated labels, conflicting bins, atomic payments, scan expiry and retry behavior. The SDK check reconstructs 32 funding and 64 payment examples byte for byte. Their addresses and expired time windows are intentionally fixed. Never sign those fixtures.
+
+## 2. Verify the published testnet run (read only)
+
+```sh
+npm run testnet:verify
+```
+
+The [published receipt](proof.mjs) contains public references. The [verifier](testnet.mjs) checks Horizon's test network passphrase and reads six transactions by hash. It verifies the signatures from the dedicated claimant and Loop, the balance ID derived from the deposit, both payment destinations and the precise reasons for the two failures. The expected result is four successful transactions plus two failed attempts recorded on the ledger.
+
+For a browser cross-check, go to https://cuprelay.solhun.com/#testnet and select **Verify on Stellar**. This lighter check reads four recorded transactions and the settlement operations. The button never requests funds. The development command performs the additional signature and operation-result checks.
+
+## 3. Rebuild on Testnet (writes test data)
+
+Use this optional command only when you want to submit a fresh set of transactions. No funded wallet, seed, login, real payment or environment file is required.
+
+```sh
+npm run testnet:run
+```
+
+One free Friendbot grant funds a disposable lending account. The program creates the remaining test accounts from that grant. It does not import keys, expose a server-side signer or allow custom endpoints. The keys are held in memory for this run only. The script checks the current protocol and fetches the current sequence before signing each envelope. Every transaction has a limited time window. It never resubmits a transaction automatically.
+
+| Phase | Expected ledger effect |
+|---|---|
+| Accounts | Create a guest, two claimant accounts and two fee recipients with 40 test XLM each. |
+| Approval | Configure each claimant with a master weight of 1, a Loop signer of weight 1 and thresholds of 2. |
+| Deposit | Transfer 10 from the guest to Loop. Lock 11 in a single balance that either claimant can claim with Loop. Guest 30, Harbor 40, Park 40. |
+| Failed fee | Sign a test-only attempt with an intentionally absent second recipient. Expect paymentNoDestination. The earlier refund and the claim roll back. The balance remains open and all three recipient amounts stay unchanged. |
+| Collection | Confirm the cup and bin in the return state machine. Both signers authorize one claim plus two payments. Guest 40, Harbor 41, Park 40. The open balance disappears. |
+| Second bin | The other claimant tries to collect the same balance with both signatures. Expect claimClaimableBalanceDoesNotExist. All three amounts stay unchanged. |
+
+Every row is a separate transaction. The last three each contain a claim and two payment operations. Network fees are charged separately to transaction sources, including failed transactions. Both intentional failures must appear as failed ledger records. A connection error alone does not count.
+
+The command saves a new `cuprelay-….testnet.json` file in the current directory with public results only. Recheck it with `npm run testnet:verify -- <filename>`. Preserve the original published receipt. A different run has different keys, a different balance ID and different hashes even when the example rental label is the same.
+
+## Limitations
+
+The two signers are distinct test keys in one process. Production would need independent custody, authentication of collectors, a trusted lending desk, one funding record per physical rental and a recovery policy for withheld approvals. A copied QR and a location reading cannot establish physical custody. The browser's simulated payouts do not trigger transactions.
+
+Stellar Testnet can reset. If historical records are no longer available, verification must report failure or unavailability. A new testnet run can generate new evidence. If Friendbot or the network is unavailable, stop and check service status before attempting another run. Never switch to a funded network for this test.

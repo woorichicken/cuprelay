@@ -1,6 +1,6 @@
 # CupRelay · one balance, two possible collectors
 
-**Offline simulation. No funds move.** CupRelay builds unsigned Stellar transaction envelopes. The predicted balance ID lets you compare two proposed claims before either is submitted. It is not a transaction hash, a receipt from Stellar or evidence that anything exists on testnet.
+**This page describes the unsigned browser simulation.** For signed testnet outcomes and the repeatable developer workflow, see [TESTING.md](TESTING.md). CupRelay builds unsigned Stellar transaction envelopes. The predicted balance ID lets you compare two proposed claims before either is submitted. It is not a transaction hash, a receipt from Stellar or evidence that anything exists on testnet.
 
 1. At rental, an example funding transaction would put 11 XLM in one claimable balance. This assumes the lending café has collected the guest's 10 XLM deposit and added 1 XLM for pickup. The funding operation names two eligible collection accounts.
 2. After physical collection, either Harbor (B) or Park (C) could claim that entire balance. Each proposed settlement starts with the same balance ID. The next two operations pay 10 XLM to the guest and 1 XLM to the selected café. Each collection account is distinct from its café's payment destination.
@@ -83,10 +83,10 @@ The one-use rule applies to **one funded balance**. Someone could create another
 
 Never submit these fixtures. They use expired time bounds and synthetic identifiers and sequences. The model does not account for reserves, fee debits or sequence consumption. A connected implementation would require funded accounts, verified recipients, live ledger parameters and reconciliation of actual ledger results. An unresolved outcome must remain pending.
 
-## Proposed approval policy
+## Approval policy in the examples
 
 A bare claimable balance lets an authorized account spend the full amount. Our local desk compares the proposed bytes to the exact expected transaction. It does not make a Stellar signature or authenticate the collector.
 
-The optional SDK check builds two unsigned SetOptions examples for dedicated, otherwise empty claimant configurations. For each example the collector’s master weight is 1, Loop has weight 1 and all three thresholds are 2. Only those two signers are assumed. This policy must already be verified on both accounts before any deposit. The settings are independent format examples, not a chain of executable transactions. The test checks the weights and rejects a draft changing only the fee destination. The in-app wrong-café control instead supplies the other café’s complete settlement for the same rental.
+The separate testnet script configures both claimant accounts with a threshold of two. The optional offline SDK check builds two unsigned SetOptions examples for dedicated, otherwise empty claimant configurations. For each example the collector’s master weight is 1, Loop has weight 1 and all three thresholds are 2. Only those two signers are assumed. This policy must already be verified on both accounts before any deposit. The settings are independent format examples, not a chain of executable transactions. The test checks the weights and rejects a draft changing only the fee destination. The in-app wrong-café control instead supplies the other café’s complete settlement for the same rental.
 
 For a real handoff the collector would first confirm the physical cup and sign. Loop would recheck confirmed funding, unique rental, account configuration, claim ID, exact asset, amounts, destinations and every operation before co-signing. A changed request would wait for review. Either party can delay a refund by withholding approval. A live pilot would need a timeout and recovery policy, a fresh sequence after setup, key management, and an independently verified ledger result.

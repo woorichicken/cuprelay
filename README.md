@@ -2,11 +2,35 @@
 
 A reusable cup return desk for after hours. A guest leaves a cup at another café’s outdoor bin. The lending café covers pickup so the guest can recover the entire deposit.
 
-**Shared return desk for Stellar Hacks: Full Orbit.** The pickup record is shared. Payments are simulated. The app builds unsigned Stellar transaction drafts. It has no deployed contract, transaction hash or confirmed testnet settlement. No funds move.
+**Try the shared return desk at https://cuprelay.solhun.com/ or verify the Stellar testnet run at https://cuprelay.solhun.com/#testnet.** The browser simulates the handoff. A separate developer run signed and settled the same payment split on Stellar testnet using free test XLM. It uses native Stellar operations and no deployed contract.
 
 [85-second captioned demo](demo.mp4) · [English transcript](demo.vtt) · [Stellar walkthrough](stellar/README.md) · [Local ledger](docs/ledger.md)
 
 ![CupRelay on a desktop, with a closed café, cup 07 and an open partner bin](demo/landing.jpg)
+
+## Stellar testnet
+
+This run used **Protocol 30**, Node 22.24 and **@stellar/stellar-sdk 17.4.0**. Start with Node 22.13 or later. From the repository root, verify the published transaction hashes without a wallet.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run testnet:verify
+```
+
+Expect six confirmed outcomes, including two intentional failures. The verifier reads the envelopes and operation results, checks the shared balance ID, the threshold settings, both signatures on each claim attempt, payment amounts and destinations. No new transaction is sent by this command.
+
+| Step | Ledger | Horizon testnet transaction |
+|---|---:|---|
+| Five test accounts | 6485177 | https://horizon-testnet.stellar.org/transactions/42bbcf30e37fab7192b052a9905b1db5b79d38342965a0be4bc8faebe8bff8d2 |
+| Both bins require two signatures | 6485178 | https://horizon-testnet.stellar.org/transactions/e3437c0347e930e05fb40f5a66b250ac98cc9c5c47b270b3e9765946850111ca |
+| Guest contributes 10, Loop locks 11 | 6485180 | https://horizon-testnet.stellar.org/transactions/33253d9a9dec119441391258ead4a3b54847d80ae0d818ee7b9f0d074cc97dc1 |
+| Intentional failure, no payout | 6485182 | https://horizon-testnet.stellar.org/transactions/526c3a51892dff89a1be14a7f24c37885c7a62e96eb163f0da59a99e2bde9c9e |
+| One claim pays 10 + 1 | 6485184 | https://horizon-testnet.stellar.org/transactions/e8976b9be7480e9e4dd81da67bd0cbf1063ac19354ed7a7197f2b91629d64fc1 |
+| Second claim rejected | 6485186 | https://horizon-testnet.stellar.org/transactions/5c4490b8ea6c1ca8d12dfbd2156402f8e7e6cee38624e493f3d462bf54823d88 |
+
+**To create a fresh testnet run**, use `npm run testnet:run` once. This explicitly requests one free Friendbot grant and submits testnet transactions. The command takes no wallet, keys, recipient addresses, RPC endpoint or network override. It creates disposable identities in memory, writes a new public receipt file and verifies it. Copy the printed filename into `npm run testnet:verify -- <filename>` to verify it again. A fresh run uses a different balance. Do not replace the published record.
+
+The payment script drives the same cup and bin transitions used by the desk. Loop and both collectors are represented by separate test keys within one process. The two required signatures are real testnet signatures, but the people, physical collection and independent custody are simulated. No funds with real value are used. See [the developer test guide](stellar/TESTING.md) for the expected state after each step and reset behavior.
 
 ## Test the hosted desk in two minutes
 
@@ -18,7 +42,7 @@ No account, wallet or hardware is required. You can play both roles on one phone
 2. **Handoff** — Select **Copy pickup link**. Open it on a second device or in a private window. The same rental should still be pending. Opening the homepage in a separate browser without this link gives an independent desk.
 3. **Collector** — Choose **Next morning → Scan collected cup**. Expect a simulated 10 XLM refund and 1 XLM pickup fee. Back on the first device, use **Refresh receipt** or return to the tab. Both devices should show the same receipt.
 4. **Repeat** — Scan the same cup again. Additional payout should be zero. Verify that **Café pickups** lists one completed entry for that rental.
-5. **Compare with Stellar** — Press **Check Stellar testnet**. The Worker checks the network passphrase and reads the predicted balance ID from the current testnet ledger. Compare the ID under **Inspect unsigned Stellar draft**. Expect no open balance for the fictional fixture. Absence does not prove a payout. The lookup never signs or submits anything. If the network fails, the result is unavailable.
+5. **Compare with Stellar** — Press **Check demo balance**. The Worker checks the network passphrase and reads the predicted balance ID from the current testnet ledger. Compare the ID under **Inspect unsigned Stellar draft**. Expect no open balance for the fictional fixture. Absence does not prove a payout. The lookup never signs or submits anything. For the recorded testnet settlement, open **View the Stellar testnet settlement → Verify on Stellar** on the home page. A network failure is reported as unavailable.
 6. **Conflict** — Start a new rental, drop at Park, then choose **Demo controls → Test a second bin claim**. Expect a hold and zero paid.
 
 A shared link grants both demo roles, including permission to reset this desk. Use only sample data. Records expire after 24 hours without changes. This is a prototype with no employee authentication. The hosted desk uses a Cloudflare Durable Object per room. The server checks each transition, serializes concurrent events and retains up to 30 previous rentals. Browser location and camera data stay on the device.
@@ -61,17 +85,23 @@ XLM is Stellar’s native asset. The demo amounts and businesses are fictional. 
 - Search by name or allow local distance sorting. The map is illustrative. A distance warning does not authorize or deny a refund.
 - To try physical labels, open **Print QR labels** in the running app. A compatible browser can scan them after camera permission. You can also enter `HARBOR-B` or `PARK-C`, then `CUP-07` within two minutes. A copied code cannot prove physical delivery.
 
+## Try a copied label
+
+After a Harbor drop, choose **Compare another return**. Enter PARK-C and CUP-07. The desk holds the refund and records the competing locations. Repeat the same-bin report three times in a separate trial, or enter three wrong labels before drop-off. Each produces a review warning. Use the original bin and the physical cup to clear a hold. These are consistency checks. They cannot identify a physical original from a copied QR.
+
+The hosted **Give feedback** panel records a selected answer and the screen category as aggregate counts. It never asks for an email or free text. The delivery test has its own counter. No pickup link is included.
+
 ## Why Stellar
 
-The proposed funding transaction would put 11 XLM into a single claimable balance. The guest supplies 10 and Loop adds 1. Either of two designated collection accounts could claim that same balance. Each proposed settlement combines three operations in one transaction.
+In the testnet run the funding transaction put 11 XLM into a single claimable balance. The guest supplies 10 and Loop adds 1. Either of two designated collection accounts could claim that same balance. Each settlement attempt combines three operations in one transaction.
 
 1. Claim that balance.
 2. Pay 10 XLM to the guest.
 3. Pay 1 XLM to the collecting café.
 
-A failed payment would roll back the claim and both payments. A successful claim would consume the balance. The memo alone cannot enforce one funded balance per rental. A bare claimant can change the distribution. The [proposed two-approval policy](stellar/README.md#proposed-approval-policy) would require both the collector and Loop to approve the exact payout.
+The failed fee payment rolled back the claim and both payments. A successful claim consumed the balance. The memo alone cannot enforce one funded balance per rental. A bare claimant can change the distribution. The testnet accounts require both the collector and Loop to approve a payout. Two colluding signers could still agree to a different split.
 
-The local SQLite server compares drafts and saves a unique completed balance ID with the simulated receipt. The hosted desk serializes updates and accepts only one completion per rental. All network identifiers are synthetic and the sample time windows have expired. **Do not sign or submit these fixtures.** Live settlement would require verified funding, authenticated parties, current network parameters, reconciliation and a recovery policy if either signer withholds approval.
+The local SQLite server compares drafts and saves a unique completed balance ID with the simulated receipt. The hosted desk serializes updates and accepts only one completion per rental. The unsigned browser examples have synthetic IDs and expired time windows. **Do not sign or submit these fixtures.** A production deployment would require verified funding, authenticated parties, current network parameters, reconciliation and a recovery policy if either signer withholds approval.
 
 ## Run the tests
 
@@ -83,7 +113,7 @@ The tests cover QR matching, expiration, two competing claims, a missing cup, in
 
 ### Verify the transaction format
 
-The optional check uses the official Stellar JavaScript SDK 13.3.0. Only this check needs the development dependency. Install the versions in the lockfile and run it from the repository root.
+The optional check uses the official Stellar JavaScript SDK 17.4.0. This check and the testnet commands use the development dependency. Install the versions in the lockfile and run it from the repository root.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund

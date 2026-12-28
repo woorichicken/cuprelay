@@ -64,3 +64,53 @@ test('Payment failures never trigger the repeated label warning',()=>{
  assert.match(blocked.message,/Both balances unchanged/)
  assert.equal(next(blocked,'verify',collector).guest,10)
 })
+
+test('Comparing a valid pair flags conflicting bins and retains the first drop',()=>{
+ const first=next(pending,'compare',{bin:'C',code:'CUP-07'},8250)
+ assert.deepEqual([first.step,first.bin,first.conflictBin,first.conflictAt,first.droppedAt],['hold','B','C',8250,1000])
+ const unresolved=next(first,'resolve',{...collector,bin:'C'})
+ assert.equal(unresolved.step,'hold')
+ assert.equal(next(unresolved,'resolve',{...collector,role:'guest'}).step,'hold')
+ assert.equal(next(unresolved,'verify',collector).guest,0)
+ const missing=next(first,'missing')
+ assert.equal(missing.step,'missing')
+ const returned=next(missing,'found')
+ assert.equal(returned.step,'hold')
+ const reviewed=next(returned,'resolve',collector,14500)
+ assert.deepEqual([reviewed.step,reviewed.guest,reviewed.cafe,reviewed.reviewedAt],['collect',0,0,14500])
+ const renewed=next(reviewed,'compare',{code:'CUP-07',bin:'C'},15500)
+ assert.equal(renewed.reviewed,false)
+ assert.equal(renewed.conflicts,2)
+ assert.equal(next(renewed,'verify',collector).step,'hold')
+ const paid=next(next(renewed,'resolve',collector),'verify',collector)
+ assert.equal(next(paid,'compare',{code:'CUP-07',bin:'C'}),paid)
+ assert.deepEqual([paid.guest,paid.cafe],[10,1])
+})
+
+test('Comparisons reject unmapped pairs, and three same-bin repeat reports require a review',()=>{
+ for(const args of [{code:'OTHER',bin:'C'},{code:'CUP-07',bin:'D'},{code:'CUP-07',bin:'constructor'}]){
+  const r=next(pending,'compare',args)
+  assert.deepEqual([r.step,r.conflicts,r.repeats,r.guest,r.cafe],['pending',0,undefined,0,0])
+ }
+ let s=pending
+ const report={code:'CUP-07',bin:'B'}
+ for(let i=0;i<2;i++){
+   s=next(s,'compare',report)
+   assert.deepEqual([s.step,s.guest,s.cafe],['pending',0,0])
+ }
+ s=next(s,'compare',report)
+ assert.deepEqual([s.step,s.repeats,s.holdReason],['hold',3,'repeats'])
+ assert.equal(next(s,'verify',collector).step,'hold')
+ const reviewed=next(s,'resolve',collector)
+ assert.equal(next(reviewed,'compare',report).step,'collect')
+ assert.equal(next(reviewed,'verify',collector).guest,10)
+})
+
+test('Repeated guest label failures trigger physical review only after drop-off',()=>{
+ let s=chosen
+ for(let i=0;i<3;i++)s=next(s,'scan',{code:'wrong'})
+ const reported=next(next(next(s,'scan',{code:'HARBOR-B'}),'scan',{code:'CUP-07'}),'drop')
+ assert.deepEqual([reported.step,reported.holdReason,reported.droppedAt],['hold','labels',1000])
+ assert.equal(next(reported,'collect').step,'hold')
+ assert.equal(next(next(reported,'resolve',collector),'verify',collector).guest,10)
+})

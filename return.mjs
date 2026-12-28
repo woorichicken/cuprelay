@@ -4,6 +4,8 @@ export const stores = {
   C: { name: 'Park Coffee', code: 'PARK-C', distance: 350, address: 'Outside · by the park gate', coords: [40.707, -74.009] }
 }
 export const scanWindow = 120_000
+const labelReviewThreshold = 3
+const repeatedDropThreshold = 3
 export function fresh(rentalId='CR-007-01'){
   return { rentalId, step:'find', bin:null, guest:0, cafe:0, failures:0, conflicts:0, checks:0 }
 }
@@ -37,14 +39,36 @@ export function transition(state, event, now=Date.now(), simulator=createSimulat
     if(code!=='CUP-07')return fail('This rental is for cup 07. Check the number on the lid.',true)
     return next('ready',{message:''})
   }
-  if(type==='drop' && state.step==='ready')return next('pending',{droppedAt:now})
-  if(['pending','collect'].includes(state.step)&& type==='conflict' && Object.hasOwn(stores,bin) && bin!==state.bin)
-    return next('hold',{conflicts:state.conflicts+1,conflictBin:bin,message:''})
-  if(type==='resolve' && state.step==='hold' && event.role==='collector' && bin===state.bin && code==='CUP-07')
-    return next('collect',{reviewed:true,message:''})
+  if(type==='drop' && state.step==='ready'){
+    const review=state.labelErrors>=labelReviewThreshold
+    return next(review?'hold':'pending',{
+      droppedAt:now,...(review?{holdReason:'labels',reviewed:false}:{})
+    })
+  }
+  if(['pending','collect'].includes(state.step)){
+    if(type==='compare' && (!Object.hasOwn(stores,bin)||code!=='CUP-07'))
+      return fail('Use a listed bin and cup 07. The original return is unchanged.',true)
+    if(type==='compare' && bin===state.bin){
+      const repeats=(state.repeats||0)+1
+      const review=repeats>=(state.reviewedRepeats||0)+repeatedDropThreshold
+      return next(review?'hold':state.step,{
+        repeats,repeatAt:now,lastErrorIsLabel:false,
+        message:review?'':'Same bin and cup. The first return still counts. No extra payment.',
+        ...(review?{holdReason:'repeats',reviewed:false}:{})
+      })
+    }
+    if(['compare','conflict'].includes(type) && Object.hasOwn(stores,bin) && bin!==state.bin)
+      return next('hold',{holdReason:'conflict',conflicts:state.conflicts+1,conflictBin:bin,
+        conflictAt:now,reviewed:false,message:'',lastErrorIsLabel:false})
+  }
+  if(type==='resolve' && state.step==='hold' && event.role==='collector'){
+    if(bin!==state.bin || code!=='CUP-07')return fail('Check the original bin and cup 07. Both payments are still on hold.',true)
+    return next('collect',{reviewed:true,reviewedAt:now,reviewedRepeats:state.repeats||0,message:'',lastErrorIsLabel:false})
+  }
   if(type==='collect' && state.step==='pending')return next('collect',{message:''})
-  if(type==='missing' && state.step==='collect')return next('missing',{message:''})
-  if(type==='found' && state.step==='missing')return next('collect',{message:''})
+  if(type==='missing' && ['collect','hold'].includes(state.step))
+    return next('missing',{message:'',missingAt:now,recheckHold:state.step==='hold'})
+  if(type==='found' && state.step==='missing')return next(state.recheckHold?'hold':'collect',{message:'',foundAt:now})
   if(type==='verify' && state.step==='collect' && event.role==='collector'){
     if(bin!==state.bin||code!=='CUP-07')return fail('Check the collected cup and its original bin. No payout.',true)
     const input={rentalId:state.rentalId,bin,conflict:state.conflicts>0&&!state.reviewed,collected:true}

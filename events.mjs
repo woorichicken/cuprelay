@@ -1,7 +1,7 @@
 import { transition } from './return.mjs'
 
 const eventTypes = new Set([
-  'choose', 'back', 'scan', 'drop', 'conflict', 'collect', 'resolve',
+  'choose', 'back', 'scan', 'drop', 'compare', 'conflict', 'collect', 'resolve',
   'missing', 'found', 'verify', 'retry', 'reset'
 ])
 
