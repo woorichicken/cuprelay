@@ -1,4 +1,4 @@
-// Optional offline interoperability check with the local Stellar SDK browser bundle.
+// Offline SDK checks by default. Opt in to public testnet reads with --read-testnet.
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -6,8 +6,10 @@ import { buildSettlement, matchesSettlement } from '../stellar/settlement.mjs';
 
 globalThis.self = globalThis;
 const require = createRequire(import.meta.url);
-const { Account, Asset, Claimant, Memo, Networks, Operation, StrKey, TransactionBuilder } =
-  require(process.argv[2] ? resolve(process.argv[2]) : '@stellar/stellar-sdk');
+const readTestnet = process.argv.includes('--read-testnet');
+const sdkPath = process.argv.slice(2).find(arg => arg !== '--read-testnet');
+const { Account, Asset, Claimant, Memo, Networks, Operation, StrKey, TransactionBuilder, xdr } =
+  require(sdkPath ? resolve(sdkPath) : '@stellar/stellar-sdk');
 
 const timebounds = { minTime: 1798380375, maxTime: 1798380675 };
 const day = 24 * 60 * 60;
@@ -168,3 +170,48 @@ for (const [bin, source] of Object.entries(collectors)) {
   assert.equal(matchesSettlement({ rentalId, bin, xdr: swapped.toXDR() }), false);
 }
 console.log('Policy proposal: 2 unsigned setOptions examples decoded. Both require 2 weights under the stated assumptions. Both fee swaps rejected locally.');
+
+// Query only the demo balance. No wallet, signatures, faucet or transaction RPC.
+async function readFixtureState() {
+  const horizon = await fetch('https://horizon-testnet.stellar.org/', {
+    signal: AbortSignal.timeout(15000), redirect: 'error',
+  });
+  assert.ok(horizon.ok, 'Horizon unavailable');
+  const root = await horizon.json();
+  assert.equal(root.network_passphrase, networkPassphrase);
+
+  async function query(method, params) {
+    assert.ok(['getHealth', 'getNetwork', 'getLedgerEntries'].includes(method));
+    const response = await fetch('https://soroban-testnet.stellar.org/', {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    });
+    assert.ok(response.ok, 'Testnet RPC unavailable');
+    const msg = await response.json();
+    assert.ok(msg.result && !msg.error, method + ' failed');
+    return msg.result;
+  }
+
+  const fixture = buildSettlement({ rentalId: 'CR-007-01', bin: 'B' });
+  const network = await query('getNetwork');
+  assert.equal(network.passphrase, fixture.networkPassphrase);
+  const health = await query('getHealth');
+  assert.equal(health.status, 'healthy');
+  const balanceId = xdr.ClaimableBalanceId.fromXDR(fixture.balanceId, 'hex');
+  const key = xdr.LedgerKey.claimableBalance(new xdr.LedgerKeyClaimableBalance({ balanceId }));
+  const ledger = await query('getLedgerEntries', { keys: [key.toXDR('base64')] });
+  assert.ok(Number.isSafeInteger(ledger.latestLedger) && ledger.latestLedger > 0);
+  assert.ok(Number(health.latestLedgerCloseTime) > 0);
+  const entries = ledger.entries ?? [];
+  assert.ok(Array.isArray(entries) && entries.every(entry => entry.key === key.toXDR('base64')));
+  console.log(JSON.stringify({
+    network: fixture.network, protocol: network.protocolVersion,
+    horizonLedger: root.history_latest_ledger, rpcLedger: ledger.latestLedger,
+    health: health.status, asOf: new Date(Number(health.latestLedgerCloseTime) * 1000).toISOString(),
+    sampleBalancePresent: entries.length > 0,
+    sampleExpired: Number(health.latestLedgerCloseTime) > fixture.timeBounds.maxTime,
+    signed: fixture.signed, submitted: fixture.submitted,
+  }));
+}
+if (readTestnet) await readFixtureState();

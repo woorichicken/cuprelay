@@ -8,6 +8,12 @@ A reusable cup return desk for after hours. A guest leaves a cup at another caf√
 
 ![CupRelay on a desktop, with a closed caf√©, cup 07 and an open partner bin](demo/landing.jpg)
 
+## Browser preview
+
+https://woorichicken.github.io/cuprelay/
+
+Try the guest and collector roles in the same browser. The hosted preview stores fictional returns in that browser only. For a shared desk across browsers on one machine, use the local server below.
+
 ## Quick start
 
 Use Node.js 22.13 or later with built-in SQLite. From the repository root, run the command below. The demo and core tests use built-in modules and require no package installation, environment file, accounts, keys or network access.
@@ -74,6 +80,10 @@ npm run test:sdk
 ```
 
 The SDK independently rebuilds 32 funding and 64 settlement drafts and compares every byte. It also decodes two example approval configurations and checks altered fee destinations. This confirms the encoding only. For an offline alternative, see [Independent verification](stellar/README.md#independent-verification).
+
+### Optional read-only testnet check
+
+After installing the SDK, run `npm run test:sdk -- --read-testnet`. This opt-in check compares the example with the current Stellar testnet. It reads Horizon and calls only the network, health and ledger entry queries on Stellar RPC. It looks up the predicted balance for cup 07 and checks the example time window. An absent balance and expired draft are expected. The check sends no transaction envelopes, uses no wallet and provides no proof of settlement.
 
 ## Source guide
 
