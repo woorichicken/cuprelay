@@ -26,10 +26,22 @@ function stopCamera(){
   stream=null
 }
 const shared=location.protocol!=='file:'
+const cloud=document.documentElement.hasAttribute('data-shared-desk')
+function openDesk(){
+  const incoming=/^#join=([0-9a-f]{32})$/.exec(location.hash)?.[1]
+  let saved
+  try{saved=sessionStorage.getItem('cuprelay.room')}catch{}
+  const id=incoming||(/^[0-9a-f]{32}$/.test(saved)?saved:crypto.randomUUID().replaceAll('-',''))
+  try{sessionStorage.setItem('cuprelay.room',id)}catch{}
+  if(incoming) history.replaceState(null,'','#return')
+  return id
+}
+const room=cloud?openDesk():null
+const roomHeaders=cloud?{'X-CupRelay-Desk':room}:{}
 const historyKey=key+'.records'
 let past=[], requestNumber=0
 const pageId=()=>({return:'desk',fees:'fees',pickups:'records'})[location.hash.slice(1)]||'home'
-const storageLabel=()=>shared?'Shared on this local server':'Offline · This browser only'
+const storageLabel=()=>cloud?'Shared demo · Cleared after 24 h of inactivity':shared?'Shared on this local server':'Offline · This browser only'
 function readHistory(){
   try{
     return JSON.parse(localStorage.getItem(historyKey)||'[]').filter(s=>
@@ -58,6 +70,7 @@ async function refresh(event,quiet=false){
     let next
     if(shared){
       const options=event?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)}:{cache:'no-store'}
+      options.headers={...options.headers,...roomHeaders}
       const response=await fetch(event?'/api/event':'/api/desk',options)
       if(!response.ok)throw Error()
       const snapshot=await response.json()
@@ -79,6 +92,8 @@ async function refresh(event,quiet=false){
   }
 }
 function route(){
+  if(cloud&&/^#join=[0-9a-f]{32}$/.test(location.hash)){location.reload();return}
+  if(location.hash==='#guide')$('guide').open=true
   stopCamera()
   const page=pageId()
   document.querySelectorAll('main').forEach(el=>el.hidden=el.id!==page)
@@ -90,7 +105,8 @@ function route(){
     $(page).innerHTML='<p role="status">Loading the return…</p>'
     refresh()
   }
-  window.scrollTo(0,0)
+  if(location.hash==='#guide')$('guide').scrollIntoView()
+  else window.scrollTo(0,0)
 }
 function change(event){
   const payload={...event,rentalId:state.rentalId}
@@ -184,7 +200,45 @@ function render(){
   desk.innerHTML='<section class="panel"><div class="top"><small>CUP 07　 /　 '+s.rentalId+'</small><button id="reset">New rental</button></div><div class="phases" aria-label="Step '+phase+' of 4">'+['Find','Drop','Collect','Receipt'].map((v,i)=>'<span class="'+(i+1===phase?'current':i+1<phase?'done':'')+'">'+v+'</span>').join('')+'</div><h2 tabindex="-1">'+title+'</h2><p>'+intro+'</p><p role="status" id="hint"></p>'+(s.lastErrorIsLabel&&s.labelErrors>=3&&s.message?'<p>Repeated mismatches. Check both labels before continuing.</p>':'')+'<div class="tools">'+body+'</div></section><p class="fine">'+storageLabel()+(s.step==='receipt'?'':' · Fictional cafés · No funds moved')+'</p>'
   $('hint').textContent=s.message||''
   desk.querySelector('h2').focus({preventScroll:true})
+  if(cloud) attachSharedControls(s)
   bindScreen(s,bin,other)
+}
+function attachSharedControls(s){
+  if(['pending','hold','collect','missing'].includes(s.step)){
+    const bar=document.createElement('section')
+    bar.className='handoff'
+    bar.innerHTML='<p>Try two devices. Anyone with the link can act as either role and see this demo’s history.</p>'+
+      action('shareDesk','Copy pickup link',true)+action('refreshDesk','Refresh receipt',true)+
+      '<input id="pickupLink" hidden readonly aria-label="Pickup link"><p id="shareStatus" role="status"></p>'
+    desk.querySelector('.tools').prepend(bar)
+    bind('shareDesk',async()=>{
+      const link=location.origin+location.pathname+'#join='+room
+      const box=$('pickupLink'), status=$('shareStatus')
+      box.value=link
+      try{await navigator.clipboard.writeText(link);status.textContent='Copied. Open this link on the collector’s device.'}
+      catch{box.hidden=false;box.select();status.textContent='Copy the link above to the second device.'}
+    })
+    bind('refreshDesk',()=>refresh())
+  }
+  if(s.step!=='receipt')return
+  const box=document.createElement('section')
+  box.className='handoff'
+  box.innerHTML=action('queryLedger','Check Stellar testnet',true)+'<p class="live-status" role="status">Read the predicted balance on the live testnet. No transaction will be sent.</p>'
+  desk.querySelector('.tools').insertBefore(box,$('inspect').parentElement)
+  const status=box.querySelector('p'), button=$('queryLedger')
+  bind('queryLedger',async()=>{
+    button.disabled=true
+    status.textContent='Looking up the balance…'
+    try{
+      const response=await fetch('/api/testnet',{headers:roomHeaders,cache:'no-store'})
+      if(!response.ok)throw Error()
+      const data=await response.json()
+      const {buildSettlement}=await import('./stellar/settlement.mjs')
+      if(data.balanceId!==buildSettlement(s).balanceId)throw Error()
+      status.textContent='Stellar testnet · Ledger '+data.ledger+' · '+(data.present?'Balance found. Its origin is unverified.':'No open balance found.')+' This receipt is simulated. Nothing was submitted.'
+    }catch{status.textContent='Could not verify this balance. Refresh the receipt and try again.'}
+    finally{button.disabled=false}
+  })
 }
 function bindScreen(s,bin,other){
   for(const bin of Object.keys(stores))for(const prefix of ['choose','pin'])bind(prefix+bin,()=>change({type:'choose',bin}))

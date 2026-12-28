@@ -29,6 +29,17 @@
 <main id="home" class="col">
  <header class="page-head"><h1>CupRelay</h1><button id="start" class="action">Find a return bin <svg><use href="#i-arrow"/></svg></button></header>
  <p class="lead">Café closed? Leave your cup at a partner bin. Get your deposit back after pickup.<br> <span class="notice">Local demo · Fictional cafés · No funds move</span></p>
+ <details id="guide" class="guide">
+  <summary>How to test a return · 2 min</summary>
+  <ol>
+   <li><b>Guest.</b> Choose Find a return bin → Harbor Coffee. Use the sample bin and cup codes, then Confirm drop-off. Expect a pending receipt and 0 paid.</li>
+   <li><b>Collector.</b> <span class="only-cloud">Open the shared link on a second device or stay here. </span>Choose Next morning → Scan collected cup. Expect +10 XLM for the guest and +1 for Harbor. <span class="only-cloud">On the first device, select Refresh receipt.</span></li>
+   <li><b>Repeat.</b> Scan the same cup again. Expect +0 additional payout and just one entry in Café pickups for this rental.</li>
+   <li><b>Try a mismatch.</b> Start a new rental. After drop-off, choose Demo controls → Test a second bin claim. Both amounts stay on hold.</li>
+  </ol>
+  <p class="only-cloud">Check Stellar testnet on a receipt reads the current ledger. The example is unsigned. No money moves and no wallet is required.</p>
+  <a class="sub" href="#return">Start the test →</a>
+ </details>
  <button id="watch" class="scene" aria-label="Watch the 85-second demo">
   <img src="harbor.svg" alt="A reusable cup travels from Loop Coffee to the outdoor bin at Harbor Coffee.">
   <span class="player"><svg><use href="#i-play"/></svg>Watch demo <span>1:25</span></span>

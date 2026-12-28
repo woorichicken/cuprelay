@@ -162,3 +162,15 @@ input:invalid{border-color:var(--color-danger)}
 .tools .pair .sub{font-size:14px;font-weight:500}
 #pinB{bottom:28%;left:6%}
 @media(max-width:700px){#pinB{left:3%}.tools .canvas button{font-size:12px;padding:0 9px}}
+
+html:not([data-shared-desk]) .only-cloud{display:none}
+.guide{margin:-10px 0 18px;font-size:15px;line-height:1.55}
+.guide summary{width:fit-content;min-height:40px}
+.guide ol{padding-left:22px}
+.guide li+li{margin-top:9px}
+.guide[open]{padding-bottom:18px;border-bottom:1px solid var(--color-line)}
+.guide .sub{margin-top:14px}
+.handoff{border-top:1px solid var(--color-line);padding-top:16px;margin-top:16px}
+.handoff .sub{margin:6px 6px 0 0}
+.handoff p,.live-status{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.handoff input{width:100%;font-size:16px;padding:8px;margin-top:10px}

@@ -12,3 +12,5 @@ AI helped with planning, code, tests, editing and review. Codex created the CupR
 All cafés, people in the scenario, balances and prices are fictional. The work has no affiliation with Muse.
 
 The chapter cards use rendered text in Avenir Next, Georgia Italic and Menlo. No font files are included. The private edit used a system-generated voice. Its audio is omitted from this repository. The companion VTT is a text transcript of the captions.
+
+On December 28, Codex added the Cloudflare shared desk, two-device instructions, read-only Stellar lookup and related tests. The video predates the hosted handoff.

@@ -17,3 +17,6 @@ coverage/
 *.noindex/
 .vscode/
 .idea/
+
+.wrangler/
+public/

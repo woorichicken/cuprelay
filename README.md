@@ -2,19 +2,30 @@
 
 A reusable cup return desk for after hours. A guest leaves a cup at another café’s outdoor bin. The lending café covers pickup so the guest can recover the entire deposit.
 
-**Local simulation for Stellar Hacks: Full Orbit.** The app builds unsigned Stellar transaction drafts. It has no deployed contract, transaction hash or confirmed testnet settlement. No funds move.
+**Shared return desk for Stellar Hacks: Full Orbit.** The pickup record is shared. Payments are simulated. The app builds unsigned Stellar transaction drafts. It has no deployed contract, transaction hash or confirmed testnet settlement. No funds move.
 
 [85-second captioned demo](demo.mp4) · [English transcript](demo.vtt) · [Stellar walkthrough](stellar/README.md) · [Local ledger](docs/ledger.md)
 
 ![CupRelay on a desktop, with a closed café, cup 07 and an open partner bin](demo/landing.jpg)
 
-## Browser preview
+## Test the hosted desk in two minutes
 
-https://woorichicken.github.io/cuprelay/
+https://cuprelay.solhun.com/#guide
 
-Try the guest and collector roles in the same browser. The hosted preview stores fictional returns in that browser only. For a shared desk across browsers on one machine, use the local server below.
+No account, wallet or hardware is required. You can play both roles on one phone or use two separate browsers.
 
-## Quick start
+1. **Guest** — Choose **Find a return bin → Harbor Coffee → Use bin code → Use cup code → Confirm drop-off**. Check for a pending receipt with zero paid.
+2. **Handoff** — Select **Copy pickup link**. Open it on a second device or in a private window. The same rental should still be pending. Opening the homepage in a separate browser without this link gives an independent desk.
+3. **Collector** — Choose **Next morning → Scan collected cup**. Expect a simulated 10 XLM refund and 1 XLM pickup fee. Back on the first device, use **Refresh receipt** or return to the tab. Both devices should show the same receipt.
+4. **Repeat** — Scan the same cup again. Additional payout should be zero. Verify that **Café pickups** lists one completed entry for that rental.
+5. **Compare with Stellar** — Press **Check Stellar testnet**. The Worker checks the network passphrase and reads the predicted balance ID from the current testnet ledger. Compare the ID under **Inspect unsigned Stellar draft**. Expect no open balance for the fictional fixture. Absence does not prove a payout. The lookup never signs or submits anything. If the network fails, the result is unavailable.
+6. **Conflict** — Start a new rental, drop at Park, then choose **Demo controls → Test a second bin claim**. Expect a hold and zero paid.
+
+A shared link grants both demo roles, including permission to reset this desk. Use only sample data. Records expire after 24 hours without changes. This is a prototype with no employee authentication. The hosted desk uses a Cloudflare Durable Object per room. The server checks each transition, serializes concurrent events and retains up to 30 previous rentals. Browser location and camera data stay on the device.
+
+The older single-browser fallback at https://woorichicken.github.io/cuprelay/ has no device sharing or live lookup.
+
+## Run locally with SQLite
 
 Use Node.js 22.13 or later with built-in SQLite. From the repository root, run the command below. The demo and core tests use built-in modules and require no package installation, environment file, accounts, keys or network access.
 
@@ -24,7 +35,7 @@ node server.mjs
 
 Open [the local return desk](http://127.0.0.1:4173/) in a browser. Keep the terminal open until you finish, then press Ctrl+C. If the port is busy or you want a new temporary desk, run `PORT=0 node server.mjs` in a POSIX shell and open the printed URL. On Node 22 the SQLite module may display an experimental warning.
 
-The default desk is saved in `~/.local/share/cuprelay/desk.sqlite`. Two browsers on this computer can open the same address to follow one rental. Use **New rental** to archive a previous example. Keep the server on loopback. It has no login or real collector authentication.
+The local server supports shared returns on the same machine. Link sharing and the live lookup button are hosted features. The default desk is saved in `~/.local/share/cuprelay/desk.sqlite`. Two browsers on this computer can open the same address to follow one rental. Use **New rental** to archive a previous example. Keep the server on loopback. It has no login or real collector authentication.
 
 ## Demo in under two minutes
 
@@ -85,10 +96,16 @@ The SDK independently rebuilds 32 funding and 64 settlement drafts and compares 
 
 After installing the SDK, run `npm run test:sdk -- --read-testnet`. This opt-in check compares the example with the current Stellar testnet. It reads Horizon and calls only the network, health and ledger entry queries on Stellar RPC. It looks up the predicted balance for cup 07 and checks the example time window. An absent balance and expired draft are expected. The check sends no transaction envelopes, uses no wallet and provides no proof of settlement.
 
+## Run the Cloudflare version
+
+Use Node 22.13+ and Wrangler 4. Run `node scripts/assets.mjs` and `wrangler dev`. The assets build copies only the browser files. The Durable Object stores demo state in local emulation. Testnet reads need a network connection. There are no wallet keys or account IDs in the configuration.
+
 ## Source guide
 
 | File | Responsibility |
 |---|---|
+| [worker.mjs](worker.mjs) | Hosted room storage, expiry and read-only Stellar queries |
+| [events.mjs](events.mjs) | Event validation shared by SQLite and the hosted service |
 | [return.mjs](return.mjs) | Rental steps and decisions about holds or payment |
 | [ledger.mjs](ledger.mjs) | SQLite transactions and duplicate receipts |
 | [stellar/settlement.mjs](stellar/settlement.mjs) | Unsigned drafts and local settlement model |

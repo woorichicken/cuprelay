@@ -1,28 +1,12 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { fresh, transition } from './return.mjs'
+import { fresh } from './return.mjs'
 import { buildSettlement } from './stellar/settlement.mjs'
 
+import { advance, validEvent } from './events.mjs'
+export { validEvent }
 const historySize = 30
-const eventTypes = new Set([
-  'choose', 'back', 'scan', 'drop', 'conflict', 'collect', 'resolve',
-  'missing', 'found', 'verify', 'retry', 'reset'
-])
-
-export function validEvent(event) {
-  return eventTypes.has(event?.type) &&
-    typeof event.rentalId === 'string' && /^CR-007-\d{2,12}$/.test(event.rentalId) &&
-    ['bin', 'role', 'code', 'xdr'].every(key => event[key] == null || typeof event[key] === 'string') &&
-    (event.rejectRole == null || ['guest', 'B', 'C'].includes(event.rejectRole))
-}
-
-function advance(state, event) {
-  const { type, role, code, bin, xdr, rejectRole } = event
-  if (['verify', 'resolve'].includes(type) && role !== 'collector') return state
-  if (rejectRole != null && rejectRole !== 'guest' && rejectRole !== state.bin) return state
-  return transition(state, { type, role, code, bin, xdr, rejectRole, rentalId: state.rentalId })
-}
 
 export function openLedger(file) {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
