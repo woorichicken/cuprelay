@@ -35,6 +35,20 @@ Expect six confirmed outcomes, including two intentional failures. The verifier 
 
 The payment script drives the same cup and bin transitions used by the desk. Loop and both collectors are represented by separate test keys within one process. The two required signatures are real testnet signatures, but the people, physical collection and independent custody are simulated. No funds with real value are used. See [the developer test guide](stellar/TESTING.md) for the expected state after each step and reset behavior.
 
+## Park collection from a browser receipt
+
+A second test used an exported Park receipt from the browser. Its memo is `CR-007-02:Cy785z7w`. The guest received 10 and Park received 1. Harbor received zero. Read this independent run with `npm run testnet:verify -- --park`.
+
+https://horizon-testnet.stellar.org/transactions/3ac9dd8a8d815809e0554b5ec9e51ef8202f0461a7eca81ac10dbae9daa43cc9/operations
+
+## Run your own return on testnet
+
+1. Complete a pickup in the hosted desk. Choose either café. Expand **Run this return on testnet** on the receipt and select **Save return file**. Keep the receipt open.
+2. Save the file in your local checkout. After installing the SDK as above, use the command shown on the receipt, once. It runs `npm run testnet:run -- <return-file>`. This creates free test accounts and a fresh balance for this experiment. It uses the selected collector, rental ID and a short reference in the transaction memo.
+3. Use **Choose result file** to open the resulting `.testnet.json` on the receipt. The browser matches the local reference and offers a link to the transaction. Run `npm run testnet:verify -- <result-file>` to verify signatures, the payout destination and both failures against Horizon.
+
+The export carries no keys, room link or user-specified addresses. It is editable test input. Each explicit run creates a new deposit, even when reusing the same file. The one-claim guarantee applies to each individual balance. The browser never submits payments.
+
 ## Test the hosted desk in two minutes
 
 https://cuprelay.solhun.com/#guide
@@ -45,7 +59,7 @@ No account, wallet or hardware is required. You can play both roles on one phone
 2. **Handoff** — Select **Copy pickup link**. Open it on a second device or in a private window. The same rental should still be pending. Opening the homepage in a separate browser without this link gives an independent desk.
 3. **Collector** — Choose **Next morning → Scan collected cup**. Expect a simulated 10 XLM refund and 1 XLM pickup fee. Back on the first device, use **Refresh receipt** or return to the tab. Both devices should show the same receipt.
 4. **Repeat** — Scan the same cup again. Additional payout should be zero. Verify that **Café pickups** lists one completed entry for that rental.
-5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four records and the three settlement operations. It opens no wallet and submits nothing. For a Park return it explicitly names the difference. The separate testnet run paid Harbor. Follow the transaction link to inspect the operations. A network failure leaves the simulation unchanged.
+5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four records and the three settlement operations. It opens no wallet and submits nothing. Harbor and Park each have a separate recorded run. The desk selects the matching café. Follow the transaction link to inspect the operations. A network failure leaves the simulation unchanged.
 6. **Conflict** — Start a new rental, drop at Park, then choose **Demo controls → Test a second bin claim**. Expect a hold and zero paid.
 
 A shared link grants both demo roles, including permission to reset this desk. Use only sample data. Records expire after 24 hours without changes. This is a prototype with no employee authentication. The hosted desk uses a Cloudflare Durable Object per room. The server checks each transition, serializes concurrent events and retains up to 30 previous rentals. Browser location and camera data stay on the device.

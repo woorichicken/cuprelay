@@ -16,3 +16,5 @@ The chapter cards use rendered text in Avenir Next, Georgia Italic and Menlo. No
 On December 28, Codex added the Cloudflare shared desk, two-device instructions, read-only Stellar lookup and related tests. The video predates the hosted handoff.
 
 Later on December 28, Codex assisted with testnet integration, SDK migration, the anonymous feedback panel, copy and layout changes, duplicate-label review and tests. The published testnet transaction references are from an actual Protocol 30 run. Independent merchant participation and physical delivery were not tested. The recorded video demonstrates the earlier simulation.
+
+The December 28 review update added the receipt export, local result matching, a testnet replay for either café, inline comparison with the published run and a minimum pickup volume calculation. Codex assisted with those changes, tests and documentation.

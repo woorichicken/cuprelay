@@ -2,15 +2,15 @@
 import assert from 'node:assert/strict'
 import { setTimeout as pause } from 'node:timers/promises'
 import { Account, Asset, Claimant, Keypair, Memo, Networks, Operation, TransactionBuilder, xdr } from '@stellar/stellar-sdk'
-import { fresh, transition, stores } from '../return.mjs'
+import { fresh, transition, stores, receiptMemo } from '../return.mjs'
 import { buildSettlement } from './settlement.mjs'
 
 const horizon = 'https://horizon-testnet.stellar.org'
 const friendbot = 'https://friendbot.stellar.org/'
 const network = Networks.TESTNET
 const native = Asset.native()
-const rentalId = 'CR-007-01'
-const amounts = buildSettlement({ rentalId, bin: 'B' }).payments.map(p => p.amount)
+const exampleRental = 'CR-007-01'
+const amounts = buildSettlement({ rentalId:exampleRental, bin: 'B' }).payments.map(p => p.amount)
 const [refund, fee] = amounts
 const total = refund + fee
 const address = k => k.publicKey()
@@ -50,7 +50,7 @@ async function poll(path) {
   throw Error('Testnet record missing or not indexed yet. No transaction was retried.')
 }
 
-export function authorizeReturn(bin = 'B') {
+export function authorizeReturn(bin = 'B', rentalId = exampleRental) {
   let state = fresh(rentalId)
   const send = (type, fields = {}) => {
     state = transition(state,{ type, rentalId, ...fields })
@@ -74,7 +74,7 @@ async function submit(label, signer, ops, extra, expected, proof) {
   const account = await read('/accounts/' + address(signer))
   const builder = new TransactionBuilder(new Account(account.account_id, account.sequence), {
     networkPassphrase:network, fee:'1000'
-  }).addMemo(Memo.text(rentalId)).setTimeout(180)
+  }).addMemo(Memo.text(proof.memo ?? proof.rentalId)).setTimeout(180)
   for (const op of ops) builder.addOperation(op)
   const tx = builder.build()
   tx.sign(signer,...extra)
@@ -98,11 +98,21 @@ async function submit(label, signer, ops, extra, expected, proof) {
   return tx
 }
 
-export async function run() {
+export async function run(input) {
+  const memo = input === undefined ? null : receiptMemo(input)
+  const rentalId = input?.rentalId ?? exampleRental
+  const receipt = authorizeReturn(input?.bin, rentalId)
+  const usePark = receipt.bin === 'C'
   const info = await networkInfo()
   // Only one Friendbot request. All identities live in this process for one run.
   const [loop,guest,b,c,harbor,park,absent] = Array.from({length:7},()=>Keypair.random())
   const proof = { network:'TESTNET', protocol:info.current_protocol_version, rentalId, transactions:{} }
+  if (memo) {
+    proof.receipt = input
+    proof.memo = memo
+  }
+  const [winner, recipient, other, alternate] = usePark ? [c,park,b,harbor] : [b,harbor,c,park]
+  console.log('Return',memo ?? rentalId,'to',stores[receipt.bin].name)
   const funded = await request(friendbot+'?addr='+address(loop))
   if (funded.status !== 200) throw Error('Friendbot unavailable, HTTP '+funded.status)
   await poll('/accounts/'+address(loop))
@@ -136,26 +146,28 @@ export async function run() {
     Operation.payment({destination:address(cafe),asset:native,amount:String(fee)})
   ]
   const before = await snapshot()
-  const receipt = authorizeReturn()
-  assert.equal(receipt.bin,'B')
   // Intentionally target an account never created, only in the rollback test.
-  await submit('rollback',b,payout(absent),[loop],'op_no_destination',proof)
+  await submit('rollback',winner,payout(absent),[loop],'op_no_destination',proof)
   assert.deepEqual(await snapshot(),before)
   assert.equal((await read(path)).amount,balance.amount)
-  await submit('settlement',b,payout(harbor),[loop],null,proof)
+  await submit('settlement',winner,payout(recipient),[loop],null,proof)
   const after = await snapshot()
-  assert.deepEqual(after.map((s,i)=>stroops(s)-stroops(before[i])),[100000000n,10000000n,0n])
+  assert.deepEqual(after.map((s,i)=>stroops(s)-stroops(before[i])),usePark ? [100000000n,0n,10000000n] : [100000000n,10000000n,0n])
   await read(path,404)
-  await submit('duplicate',c,payout(park),[loop],'op_does_not_exist',proof)
+  await submit('duplicate',other,payout(alternate),[loop],'op_does_not_exist',proof)
   assert.deepEqual(await snapshot(),after)
   proof.balances = { roles:['guest','Harbor','Park'], before, after }
   return proof
 }
 
 export async function verify(proof) {
-  await networkInfo()
   assert.equal(proof.network,'TESTNET')
-  assert.equal(proof.rentalId,rentalId)
+  const imported = Object.hasOwn(proof,'receipt')
+  const memo = imported ? receiptMemo(proof.receipt) : exampleRental
+  assert.equal(proof.rentalId, imported ? proof.receipt.rentalId : exampleRental)
+  assert.equal(proof.memo, imported ? memo : undefined)
+  const usePark = proof.receipt?.bin === 'C'
+  await networkInfo()
   const txs = {}
   for (const label of ['accounts','approval','deposit','rollback','settlement','duplicate']) {
     const ref = proof.transactions[label]
@@ -165,7 +177,7 @@ export async function verify(proof) {
     assert.equal(Buffer.from(tx.hash()).toString('hex'),ref.hash)
     assert.equal(row.ledger,ref.ledger)
     assert.equal(row.fee_charged,ref.feeStroops)
-    assert.equal(row.memo,rentalId)
+    assert.equal(row.memo,memo)
     const success = !['rollback','duplicate'].includes(label)
     assert.equal(row.successful,success)
     assert.equal(ref.success,success)
@@ -211,8 +223,9 @@ export async function verify(proof) {
   assert.ok(balance.asset.isNative())
   assert.deepEqual(balance.claimants.map(x=>x.destination),[b,c])
   assert.equal(deposit.getClaimableBalanceId(1),proof.balanceId)
+  const [winner, recipient, other, alternate] = usePark ? [c,park,b,harbor] : [b,harbor,c,park]
   for (const tx of [rollback,settlement,duplicate]) {
-    assert.equal(tx.source,tx===duplicate?c:b)
+    assert.equal(tx.source,tx===duplicate?other:winner)
     assert.equal(tx.signatures.length,2)
     for(const id of [tx.source,accounts.source]){
       const kp=Keypair.fromPublicKey(id)
@@ -228,7 +241,8 @@ export async function verify(proof) {
     assert.equal(refundOp.amount,'10.0000000')
     assert.equal(feeOp.amount,'1.0000000')
     assert.ok(refundOp.asset.isNative()&&feeOp.asset.isNative())
-    if(tx!==rollback)assert.equal(feeOp.destination,tx===settlement?harbor:park)
+    if(tx!==rollback)assert.equal(feeOp.destination,tx===settlement?recipient:alternate)
   }
+  console.log('Checked memo',memo,'at',usePark?'Park':'Harbor','ledger',proof.transactions.settlement.ledger)
   console.log('Verified the shared balance, both approvals, rollback, 10 + 1 payments and rejected duplicate.')
 }

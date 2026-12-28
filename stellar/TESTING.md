@@ -56,6 +56,21 @@ Every row is a separate transaction. The last three each contain a claim and two
 
 The command saves a new `cuprelay-….testnet.json` file in the current directory with public results only. Recheck it with `npm run testnet:verify -- <filename>`. Preserve the original published receipt. A different run has different keys, a different balance ID and different hashes even when the example rental label is the same.
 
+## 4. Replay an actual browser selection
+
+To verify the included Park example without sending anything, run `npm run testnet:verify -- --park`. Expect settlement ledger 6487116.
+
+Try Park after trying Harbor. Complete the demo through collection and choose **Run this return on testnet → Save return file** on the hosted receipt. Pending, disputed or missing returns have no export. Place the downloaded file in the checkout, then run the command shown on the receipt. Use the real file names in place of these examples.
+
+```sh
+npm run testnet:run -- CR-007-02-C-abc1234.return.json
+npm run testnet:verify -- cuprelay-xxxxxxxxxxxx.testnet.json
+```
+
+The input must contain exactly the rental number, B or C, guest 10, café 1 and a seven-character reference. Only disposable test accounts receive payments. The test rebuilds a sample collection for this bin, then writes the rental number, bin and reference in the memo of all six transactions. With Park selected, expect guest 40, Harbor 40 and Park 41 after collection. Harbor's second claim must fail. The default command without a file continues to use Harbor and the original example memo.
+
+Use **Choose result file** on that receipt to match the result locally. Opening the returned link lets you inspect the testnet transaction. Matching a local file is not signature verification. The read-only command checks the signed transaction envelopes and results directly. Test files are editable and do not authenticate a collector. Reusing the file starts another experiment with a different deposit. This is not a global one-redemption service.
+
 ## Limitations
 
 The two signers are distinct test keys in one process. Production would need independent custody, authentication of collectors, a trusted lending desk, one funding record per physical rental and a recovery policy for withheld approvals. A copied QR and a location reading cannot establish physical custody. The browser's simulated payouts do not trigger transactions.

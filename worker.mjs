@@ -86,7 +86,8 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url)
     if (url.pathname === '/api/proof' && req.method === 'GET') {
-      try { return json(await verifyRun()) }
+      if (url.search && url.search !== '?bin=C') return json({ error: 'Unknown test run.' },400)
+      try { return json(await verifyRun(undefined, url.search ? 'C' : 'B')) }
       catch { return json({ error: 'Unable to confirm this run. Testnet history may have reset.' },503) }
     }
     if (url.pathname === '/api/feedback') return feedbackRoute(req, env)

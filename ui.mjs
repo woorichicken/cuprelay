@@ -261,20 +261,25 @@ function attachSharedControls(s){
   const box=document.createElement('section')
   box.className='handoff'
   box.innerHTML='<strong>Did the same split work on Stellar?</strong>'+
-    '<p>Compare this simulation with a separate testnet return at Harbor. This check sends no payment.</p>'+
+    '<p>Compare this simulation with a separate testnet return at the same café. This check sends no payment.</p>'+
     action('queryLedger','Compare with Stellar',true)+
-    '<p class="live-status" role="status"></p><a class="sub" href="#testnet">View the four testnet records →</a>'
+    '<p class="live-status" role="status"></p><a class="sub" href="#testnet">See the Harbor testnet example →</a>'
   desk.querySelector('.tools').insertBefore(box,$('inspect').parentElement)
+  if (Number.isSafeInteger(s.confirmedAt)) {
+    import('./proof-view.mjs').then(({attachReplay})=>attachReplay(box,s)).catch(()=>{
+      box.querySelector('.live-status').textContent='Could not load the developer test. Reload this receipt to retry.'
+    })
+  }
   const status=box.querySelector('.live-status'), button=box.querySelector('#queryLedger')
   button.onclick=async()=>{
     button.disabled=true
     status.textContent='Reading the settlement and both failed attempts…'
     try{
       const {readSettlement}=await import('./proof-view.mjs')
-      const {hash,ledger}=await readSettlement()
+      const {hash,ledger}=await readSettlement(s.bin)
       const sameSplit=s.guest===10&&s.cafe===1
       const match=sameSplit?'The 10 + 1 split matches.':'The amounts differ.'
-      const collector=s.bin==='B'?'Both examples use Harbor.':'Your demo used Park. The testnet run paid Harbor.'
+      const collector=s.bin==='B'?'Both examples use Harbor.':'Both examples use Park.'
       status.textContent=match+' '+collector+' Stellar testnet · Ledger '+ledger+
         '. A failed fee cancelled the refund. The second bin received 0. '
       const link=document.createElement('a')

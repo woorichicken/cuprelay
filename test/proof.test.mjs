@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { verifyRun } from '../stellar/check-run.mjs'
-import proof from '../stellar/proof.mjs'
+import proof, { parkProof } from '../stellar/proof.mjs'
 
-function fixture() {
-  const { transactions, balanceId } = proof
+function fixture(proofOverride = proof) {
+  const sample = proofOverride
+  const { transactions, balanceId } = sample
   const records = Object.fromEntries(Object.values(transactions).map(t=>[t.hash,
-    {hash:t.hash,ledger:t.ledger,successful:t.success,memo:proof.rentalId}]))
+    {hash:t.hash,ledger:t.ledger,successful:t.success,memo:sample.memo ?? sample.rentalId}]))
   const hash = transactions.settlement.hash
   const operations = [
     {type:'claim_claimable_balance',balance_id:balanceId},
@@ -31,4 +32,14 @@ test('a successful second claim or a different balance cannot be presented as pr
   duplicate.successful=false
   operations[0].balance_id='another'
   await assert.rejects(verifyRun(read))
+})
+
+test('Park proof matches its exported memo and cannot be substituted for Harbor',async()=>{
+  const {read, records} = fixture(parkProof)
+  const result = await verifyRun(read,'C')
+  assert.equal(result.ledger,6487116)
+  await assert.rejects(verifyRun(read,'B'))
+  await assert.rejects(verifyRun(read,'D'))
+  records[result.hash].memo = parkProof.rentalId
+  await assert.rejects(verifyRun(read,'C'))
 })

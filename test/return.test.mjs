@@ -114,3 +114,33 @@ test('Repeated guest label failures trigger physical review only after drop-off'
  assert.equal(next(reported,'collect').step,'hold')
  assert.equal(next(next(reported,'resolve',collector),'verify',collector).guest,10)
 })
+
+test('receipt export is limited to a completed return and contains no room, time or key', async () => {
+  const { testReceipt, receiptMemo } = await import('../return.mjs')
+  const row={step:'receipt',bin:'C',guest:10,cafe:1,rentalId:'CR-007-02',confirmedAt:123456789,room:'private'}
+  const input=testReceipt(row)
+  assert.deepEqual(Object.keys(input).sort(),['bin','cafe','guest','ref','rentalId'])
+  assert.match(receiptMemo(input),/^CR-007-02:C[a-z0-9]{7}$/)
+  assert.notEqual(receiptMemo(input),receiptMemo({...input,bin:'B'}))
+  assert.equal(receiptMemo({...input,rentalId:'CR-007-123456789012'}).length,28)
+  for(const step of ['pending','hold','missing','collect'])assert.throws(()=>testReceipt({...row,step}))
+  for(const patch of [{guest:11},{cafe:0},{bin:'A'},{ref:null},{rentalId:'not-a-rental'},{address:'other'}])
+    assert.throws(()=>receiptMemo({...input,...patch}))
+})
+
+test('either bin must complete collection before a replay can be exported', async () => {
+  const { testReceipt, stores } = await import('../return.mjs')
+  for(const bin of ['B','C']){
+    let state = fresh('CR-007-02')
+    for(const event of [{type:'choose',bin},{type:'scan',code:stores[bin].code},
+      {type:'scan',code:'CUP-07'},{type:'drop'},{type:'collect'}]){
+      state=transition(state,{...event,rentalId:state.rentalId},1000)
+    }
+    assert.throws(()=>testReceipt(state))
+    const xdr=buildSettlement({bin,rentalId:state.rentalId}).xdr
+    const receipt=transition(state,{type:'verify',role:'collector',code:'CUP-07',bin,rentalId:state.rentalId,xdr},2000)
+    assert.equal(testReceipt(receipt).bin,bin)
+    const retry=transition(receipt,{type:'retry',rentalId:state.rentalId},3000)
+    assert.deepEqual(testReceipt(receipt),testReceipt(retry))
+  }
+})

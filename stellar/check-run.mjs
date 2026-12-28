@@ -1,4 +1,4 @@
-import proof from './proof.mjs'
+import harborProof, { parkProof } from './proof.mjs'
 
 async function horizon(path) {
   const response = await fetch('https://horizon-testnet.stellar.org/transactions/'+path,{
@@ -9,14 +9,16 @@ async function horizon(path) {
 }
 
 // Do not accept caller-supplied account IDs, hashes, or transaction envelopes.
-export async function verifyRun(read = horizon) {
+export async function verifyRun(read = horizon, bin = 'B') {
+  if (bin !== 'B' && bin !== 'C') throw Error('Unknown collector')
+  const proof = bin === 'C' ? parkProof : harborProof
   const records = ['deposit','rollback','settlement','duplicate'].map(key=>proof.transactions[key])
   const { hash, ledger } = proof.transactions.settlement
   const results = await Promise.all([...records.map(ref=>read(ref.hash)), read(hash+'/operations')])
   for (const [i, ref] of records.entries()) {
     const row = results[i]
     if (row.hash!==ref.hash || row.successful!==ref.success || row.ledger!==ref.ledger ||
-        row.memo!==proof.rentalId) throw Error('Unexpected network record')
+        row.memo!==(proof.memo ?? proof.rentalId)) throw Error('Unexpected network record')
   }
   const operations = results.at(-1)._embedded.records
   const [claim,refund,fee] = operations

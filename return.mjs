@@ -79,3 +79,22 @@ export function transition(state, event, now=Date.now(), simulator=createSimulat
   }
   return state
 }
+
+// A non-secret reference for a test run. Never export the shared desk ID,
+// timestamps, location, wallet addresses, transaction envelopes or signing keys.
+export function testReceipt(state) {
+  if (state.step !== 'receipt' || !Number.isSafeInteger(state.confirmedAt)) throw Error('Collect the cup first')
+  const { rentalId, bin, guest, cafe } = state
+  const ref = state.confirmedAt.toString(36).slice(-7).padStart(7,'0')
+  const receipt = { rentalId, bin, guest, cafe, ref }
+  receiptMemo(receipt)
+  return receipt
+}
+
+export function receiptMemo(receipt) {
+  if (!receipt || Object.keys(receipt).sort().join() !== 'bin,cafe,guest,ref,rentalId' ||
+      typeof receipt.rentalId !== 'string' || !/^CR-007-[0-9]{2,12}$/.test(receipt.rentalId) ||
+      !['B','C'].includes(receipt.bin) || receipt.guest !== 10 || receipt.cafe !== 1 ||
+      typeof receipt.ref !== 'string' || !/^[a-z0-9]{7}$/.test(receipt.ref)) throw Error('Invalid test return')
+  return receipt.rentalId + ':' + receipt.bin + receipt.ref
+}

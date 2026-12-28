@@ -213,3 +213,7 @@ html:not([data-shared-desk]) .only-cloud{display:none}
 #testnet li a{display:block;width:fit-content;font-size:14px;text-decoration:underline}
 #testnet button{margin:18px 0 8px;min-height:44px}
 #runStatus{font-size:14px}
+
+.handoff .result-link,.handoff pre{overflow-wrap:anywhere;word-break:break-word}
+.handoff .result-link a{text-decoration:underline}
+.handoff label{display:block}
