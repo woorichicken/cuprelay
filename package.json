@@ -1,0 +1,17 @@
+{
+  "name": "cuprelay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs stellar/*.test.mjs",
+    "test:sdk": "node test/sdk-check.mjs"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "13.3.0"
+  }
+}

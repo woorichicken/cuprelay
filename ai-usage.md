@@ -1,0 +1,14 @@
+# Authorship and materials
+
+AI helped with planning, code, tests, editing and review. Codex created the CupRelay interface, vector artwork and video automation. Claude reviewed the prototype. The QR images encode plain demo strings using the locally available MIT-licensed qrcode-generator 2.0.4. No third-party library source is included.
+
+| Date (KST) | Material and attribution |
+|---|---|
+| Before December 14, 2026 | Prior Qwen demo production methods informed chapter timing. No Qwen footage or service code is included. |
+| December 18 | An internal, separate web mockup used a local design system based on measured Muse app and settings styles. We reused a subset of those CSS values and adapted our earlier navigation, list and button rules. We exclude these general-purpose materials from our new project work. No Muse site source, account screenshots, artwork or font files are included. |
+| December 27 | CupRelay planning, return scenarios and illustration concept. |
+| December 27–28 | CupRelay interface, original drawings, local ledger, competing unsigned requests, tests, calculator, documentation and new screen recordings. The repository edition has English captions and no audio track. The separate narrated edit is excluded. |
+
+All cafés, people in the scenario, balances and prices are fictional. The work has no affiliation with Muse.
+
+The chapter cards use rendered text in Avenir Next, Georgia Italic and Menlo. No font files are included. The private edit used a system-generated voice. Its audio is omitted from this repository. The companion VTT is a text transcript of the captions.

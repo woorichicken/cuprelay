@@ -1,0 +1,10 @@
+# Rights and third-party notices
+
+This review copy includes the CupRelay application, tests, diagrams, screen captures and a captioned silent demonstration. No additional license to redistribute the project is granted here. The [authorship record](ai-usage.md) describes prior work and materials.
+
+| Component | Use | License information |
+|---|---|---|
+| @stellar/stellar-sdk 13.3.0 | Optional developer check of unsigned transaction encoding | Apache-2.0 as distributed with the SDK |
+| qrcode-generator 2.0.4 | Generated the three sample labels during production | MIT as distributed with the generator |
+
+Neither library is bundled in the runtime. The npm lockfile records development package versions and integrity values. Package licenses remain with their respective distributions. The project has no affiliation with the named cafés, Muse or Stellar Development Foundation. All café names in the demo are fictional.

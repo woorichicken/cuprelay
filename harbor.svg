@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 540">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102e32"/><stop offset="1" stop-color="#397468"/></linearGradient>
+ <linearGradient id="cup"><stop stop-color="#eafaab"/><stop offset=".56" stop-color="#d3f274"/><stop offset="1" stop-color="#aecf58"/></linearGradient>
+ <pattern id="win" width="34" height="42" patternUnits="userSpaceOnUse"><rect x="6" y="7" width="13" height="19" rx="3" fill="#77a493" opacity=".4"/></pattern>
+ <pattern id="stripe" width="48" height="60" patternUnits="userSpaceOnUse"><rect width="48" height="60" fill="#fff1d0"/><rect width="24" height="60" fill="#f56a39"/></pattern>
+ <path id="spark" d="M0-13Q2-2 10 0Q2 2 0 13Q-2 2-10 0Q-2-2 0-13" fill="#fff5c4"/>
+ <g id="tree" stroke="#133737" stroke-width="5"><path d="M-39-44Q-74-67-48-96Q-55-126-31-136Q-26-180 10-174Q36-172 39-139Q58-135 49-104Q77-58 34-43Q-4-24-39-44" fill="#57805b"/><path d="M0 0V-119M0-62L26-91M0-87L-22-108" fill="none" stroke-linecap="round"/></g>
+ <g id="shop" stroke="#102f2e" stroke-width="5" stroke-linejoin="round"><rect width="270" height="202" rx="5" fill="#fff1ce"/><rect x="21" y="86" width="128" height="91" fill="#f9ba65"/><path d="M85 86v91M21 112h128M189 200V86h59v114" fill="#7ca699"/><circle cx="200" cy="147" r="3"/><path d="M0 48h270l17 34q0 23-23 10q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0q-12 14-24 0Q-20 104-17 82z" fill="url(#stripe)"/><path d="M-17 82H287"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1360V540H0Z"/>
+<g fill="#fff5c4"><path d="M1075 40a49 49 0 1 0 56 73a55 55 0 0 1-56-73"/><use href="#spark" x="159" y="86"/><use href="#spark" x="403" y="145"/><use href="#spark" x="887" y="87"/><use href="#spark" x="1209" y="147"/><use href="#spark" x="311" y="44"/><use href="#spark" x="531" y="64"/><circle cx="57" cy="109" r="3"/><circle cx="370" cy="87" r="3"/><circle cx="971" cy="156" r="4"/><circle cx="1234" cy="70" r="3"/><circle cx="932" cy="48" r="2"/></g>
+<g fill="#204747"><path id="skyline" d="M0 142h96v140h181V169h83v93h82v-65h68v145h307V225h80v-39h75v129h190V217h65v-22h37v-70h96v320H0Z"/><use href="#skyline" fill="url(#win)"/></g>
+<path fill="#102e2d" d="M0 428H1360V540H0Z"/>
+<use href="#tree" transform="translate(32 435) scale(1.35)"/><use href="#tree" transform="translate(1287 434) scale(1.32)"/>
+<use href="#shop" x="123" y="226"/><use href="#shop" x="962" y="226"/>
+<g font-family="Arial,sans-serif" font-weight="bold" font-size="20" text-anchor="middle" fill="#153732" letter-spacing="2"><text x="258" y="259">LOOP COFFEE</text><text x="1097" y="259">HARBOR COFFEE</text></g>
+<g transform="translate(205 365) rotate(-7)"><rect x="-43" y="-14" width="86" height="28" rx="5" fill="#153732"/><text text-anchor="middle" y="5" fill="white" font-family="Arial" font-size="13" letter-spacing="2">CLOSED</text></g>
+<use href="#tree" transform="translate(434 432) scale(.84)"/><use href="#tree" transform="translate(1186 434) scale(.68)"/>
+<g stroke="#0d2e2c" stroke-width="5"><rect x="893" y="304" width="111" height="145" rx="12" fill="#d3f274"/><rect x="883" y="300" width="131" height="28" rx="9" fill="#fff1ce"/><rect x="911" y="347" width="76" height="17" rx="7" fill="#153732"/></g><text x="949" y="404" font-family="Arial" text-anchor="middle" font-weight="bold" font-size="16" fill="#153732">24 HR</text>
+<path d="M273 190C300 56 507 131 543 244S846 353 935 211" stroke="#e5f798" stroke-width="4" stroke-linecap="round" fill="none" stroke-dasharray="9 14"/><circle cx="273" cy="190" r="10" fill="#d3f274"/>
+<g transform="translate(948 181)"><path d="M0 72C-63 7-33-18 0-18S63 7 0 72" fill="#ff7544"/><circle r="13" cy="16" fill="#fff4ce"/></g>
+<ellipse cx="673" cy="463" rx="176" ry="22" fill="#071f20"/>
+<g transform="translate(675 242) rotate(11)" stroke="#0c2c2b" stroke-width="7" stroke-linejoin="round">
+<path d="M-136-97H136L106 155Q104 180 81 180H-81Q-104 180-106 155Z" fill="url(#cup)"/>
+<path d="M-136-95H136L133-62H-133Z" stroke="none" fill="#15453a" opacity=".14"/>
+<path d="M-134-124L-124-162Q-122-174-106-174H111Q121-174 124-163L135-124" fill="#ff7440"/>
+<rect x="-155" y="-132" width="310" height="42" rx="17" fill="#fff5d4"/><path d="M-130-112H80" stroke="#dfd0a4" stroke-linecap="round" stroke-width="5"/>
+<circle cy="34" r="65" fill="#153732"/><g stroke="none" text-anchor="middle" fill="#e4f79b" font-family="Arial" font-weight="bold"><text y="19" font-size="15" letter-spacing="3">CUP</text><text y="69" font-size="57" letter-spacing="-4">07</text></g>
+<path d="M-41 138H41" stroke-width="5" stroke-linecap="round"/></g>
+<use href="#spark" transform="translate(485 313) scale(1.7)"/><use href="#spark" transform="translate(846 207) scale(1.5)"/>
+</svg>

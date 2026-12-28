@@ -1,0 +1,90 @@
+# CupRelay
+
+A reusable cup return desk for after hours. A guest leaves a cup at another café’s outdoor bin. The lending café covers pickup so the guest can recover the entire deposit.
+
+**Local simulation for Stellar Hacks: Full Orbit.** The app builds unsigned Stellar transaction drafts. It has no deployed contract, transaction hash or confirmed testnet settlement. No funds move.
+
+[85-second captioned demo](demo.mp4) · [English transcript](demo.vtt) · [Stellar walkthrough](stellar/README.md) · [Local ledger](docs/ledger.md)
+
+![CupRelay on a desktop, with a closed café, cup 07 and an open partner bin](demo/landing.jpg)
+
+## Quick start
+
+Use Node.js 22.13 or later with built-in SQLite. From the repository root, run the command below. The demo and core tests use built-in modules and require no package installation, environment file, accounts, keys or network access.
+
+```sh
+node server.mjs
+```
+
+Open [the local return desk](http://127.0.0.1:4173/) in a browser. Keep the terminal open until you finish, then press Ctrl+C. If the port is busy or you want a new temporary desk, run `PORT=0 node server.mjs` in a POSIX shell and open the printed URL. On Node 22 the SQLite module may display an experimental warning.
+
+The default desk is saved in `~/.local/share/cuprelay/desk.sqlite`. Two browsers on this computer can open the same address to follow one rental. Use **New rental** to archive a previous example. Keep the server on loopback. It has no login or real collector authentication.
+
+## Demo in under two minutes
+
+The guest rented cup 07 at Loop Coffee. Loop has closed for the night. Harbor Coffee is 120 m away in the fictional example.
+
+| Action | Expected result |
+|---|---|
+| Find a return bin → Harbor Coffee | The map and the list identify the same outdoor bin. |
+| Use bin code → Use cup code → Confirm drop-off | The guest can leave with a pending receipt. Both credits are zero. |
+| Next morning → Scan collected cup | The collector matches the sample cup. The guest sees +10 XLM and Harbor sees +1 XLM. |
+| Scan the same cup again | The same receipt appears. The additional payout is zero. |
+| Inspect unsigned Stellar draft | Both proposed collection accounts refer to the same predicted balance ID. |
+| Café pickups | See the current rental, up to 30 earlier rentals and the simulated fee total. |
+
+XLM is Stellar’s native asset. The demo amounts and businesses are fictional. The collector would wash the cup and send it back to Loop on the next route. **Pickup costs** lets a café change the assumptions. At 1 XLM per cup, 0.25 for washing and 6 for travel, eight cups cover those costs. No merchant has verified those prices.
+
+![Simulated guest refund and collection fee on a single receipt](demo/receipt.png)
+
+### Try the exception paths
+
+- Choose **New rental** and **Park Coffee**. After the drop, open **Demo controls → Test a second bin claim**. The refund stays on hold until the simulated collector resolves the conflict.
+- During pickup, report a missing cup. Locate it and recheck both labels. Try **Demo controls → Try paying the other café** or **Test a failed café payment**. Both balances stay unchanged. Retry with the expected cup and bin.
+- Search by name or allow local distance sorting. The map is illustrative. A distance warning does not authorize or deny a refund.
+- To try physical labels, open **Print QR labels** in the running app. A compatible browser can scan them after camera permission. You can also enter `HARBOR-B` or `PARK-C`, then `CUP-07` within two minutes. A copied code cannot prove physical delivery.
+
+## Why Stellar
+
+The proposed funding transaction would put 11 XLM into a single claimable balance. The guest supplies 10 and Loop adds 1. Either of two designated collection accounts could claim that same balance. Each proposed settlement combines three operations in one transaction.
+
+1. Claim that balance.
+2. Pay 10 XLM to the guest.
+3. Pay 1 XLM to the collecting café.
+
+A failed payment would roll back the claim and both payments. A successful claim would consume the balance. The memo alone cannot enforce one funded balance per rental. A bare claimant can change the distribution. The [proposed two-approval policy](stellar/README.md#proposed-approval-policy) would require both the collector and Loop to approve the exact payout.
+
+The running app compares drafts and saves a unique completed balance ID with the simulated receipt in SQLite. All network identifiers are synthetic and the sample time windows have expired. **Do not sign or submit these fixtures.** Live settlement would require verified funding, authenticated parties, current network parameters, reconciliation and a recovery policy if either signer withholds approval.
+
+## Run the tests
+
+```sh
+npm test
+```
+
+The tests cover QR matching, expiration, two competing claims, a missing cup, interrupted writes, concurrent requests and restart. They use temporary databases. No live wallet or payment service is involved.
+
+### Verify the transaction format
+
+The optional check uses the official Stellar JavaScript SDK 13.3.0. Only this check needs the development dependency. Install the versions in the lockfile and run it from the repository root.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run test:sdk
+```
+
+The SDK independently rebuilds 32 funding and 64 settlement drafts and compares every byte. It also decodes two example approval configurations and checks altered fee destinations. This confirms the encoding only. For an offline alternative, see [Independent verification](stellar/README.md#independent-verification).
+
+## Source guide
+
+| File | Responsibility |
+|---|---|
+| [return.mjs](return.mjs) | Rental steps and decisions about holds or payment |
+| [ledger.mjs](ledger.mjs) | SQLite transactions and duplicate receipts |
+| [stellar/settlement.mjs](stellar/settlement.mjs) | Unsigned drafts and local settlement model |
+| [server.mjs](server.mjs) | Local HTTP routes and static assets |
+| [ui.mjs](ui.mjs) and [screens.mjs](screens.mjs) | Navigation, camera input, calculator and screen text |
+
+## License and attribution
+
+No open-source license has been granted for the project. See [rights and third-party notices](NOTICE.md) and [AI assistance and prior work](ai-usage.md). The npm package is private to prevent accidental package publication.
