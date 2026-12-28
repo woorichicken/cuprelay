@@ -6,6 +6,8 @@ CupRelay lets partner cafés share a single deposit per return. A guest leaves a
 
 **Try the shared return desk at https://cuprelay.solhun.com/ or verify the Stellar testnet run at https://cuprelay.solhun.com/#testnet.** The browser simulates the handoff. A separate developer run signed and settled the same payment split on Stellar testnet using free test XLM. It uses native Stellar operations and no deployed contract.
 
+Choose **Try both reports → Demo · Found cup 07 in this bin → Scan collected cup · sample**. The desk records Park first and Harbor second, holds both payments, then credits the guest 10 XLM and Park 1 after the simulated pickup. Harbor gets zero. Scan again to check that the total stays at 11. On the Stellar panel, select each café in turn and choose **Verify on Stellar**. The two recorded experiments use separate deposits. Within each experiment both cafés claim the same balance.
+
 [85-second captioned demo](demo.mp4) · [English transcript](demo.vtt) · [Stellar walkthrough](stellar/README.md) · [Local ledger](docs/ledger.md)
 
 ![CupRelay on a desktop, with a closed café, cup 07 and an open partner bin](demo/landing.jpg)
@@ -96,7 +98,7 @@ The guest rented cup 07 at Loop Coffee. Loop has closed for the night. Harbor Co
 | Inspect unsigned Stellar draft | Both proposed collection accounts refer to the same predicted balance ID. |
 | Café pickups | See the current rental, up to 30 earlier rentals and the simulated fee total. |
 
-XLM is Stellar’s native asset. The demo amounts and businesses are fictional. The collector would wash the cup and send it back to Loop on the next route. **Pickup costs** lets a café change the assumptions. At 1 XLM per cup, 0.25 for washing and 6 for travel, eight cups cover those costs. No merchant has verified those prices.
+XLM is Stellar’s native asset. The demo amounts and businesses are fictional. The collector would wash the cup and send it back to Loop on the next route. **Pickup costs** lets a café change the assumptions. At 1 XLM per cup, 0.25 for washing and 6 for travel, eight cups cover those costs. Try seven to see a 0.75 XLM shortfall. Two cafés splitting the trip equally each need four cups. No merchant has verified those prices.
 
 ![Simulated guest refund and collection fee on a single receipt](demo/receipt.png)
 

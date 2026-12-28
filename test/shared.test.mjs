@@ -82,3 +82,25 @@ test('live check only queries a typed balance ID on the expected network',async(
   assert.equal(result.present,false)
   await assert.rejects(readTestnet(state,async()=>({passphrase:'Another network'})))
 })
+
+test('two cafés report cup 07, a missing cup stays held and only Park settles once', async () => {
+  const {send} = fixture()
+  const rentalId = 'CR-007-01'
+  const act = (type, fields = {}) => send({rentalId, type, ...fields})
+  await act('choose', {bin:'C'})
+  await act('scan', {code:'PARK-C'})
+  await act('scan', {code:'CUP-07'})
+  await act('drop')
+  const collector = {role:'collector', bin:'C', code:'CUP-07'}
+  const request = {...collector, xdr:buildSettlement({bin:'C', rentalId}).xdr}
+  const held = ({state:s}) => assert.deepEqual([s.step,s.bin,s.conflictBin,s.guest,s.cafe],['hold','C','B',0,0])
+  held(await act('compare', {bin:'B', code:'CUP-07'}))
+  held(await act('resolve', {...collector, bin:'B'}))
+  held(await act('verify', request))
+  assert.equal((await act('missing')).state.step, 'missing')
+  held(await act('found'))
+  assert.equal((await act('resolve', collector)).state.step, 'collect')
+  await Promise.all([act('verify', request), act('verify', request)])
+  const {state:s} = await send()
+  assert.deepEqual([s.step,s.bin,s.guest,s.cafe,s.checks],['receipt','C',10,1,1])
+})

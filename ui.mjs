@@ -75,21 +75,66 @@ function offlineEvent(event){
   }else save(transition(current,event,Date.now(),simulator))
   return memory
 }
-async function refresh(event,quiet=false){
-  const number=++requestNumber
-  const page=pageId()
-  if(!['desk','records'].includes(page))return
+async function loadRecord(event){
+  if(!shared){
+    const state=event&&navigator.locks?await navigator.locks.request(key,()=>offlineEvent(event)):offlineEvent(event)
+    return {state,history:past}
+  }
+  const options=event?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)}:{cache:'no-store'}
+  options.headers={...options.headers,...roomHeaders}
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),10000)
   try{
-    let next
+    const response=await fetch(event?'/api/event':'/api/desk',{...options,signal:controller.signal})
+    if(!response.ok)throw Error()
+    return await response.json()
+  }finally{clearTimeout(timeout)}
+}
+async function tryBothReports(record,stale){
+  const {step,failures,rentalId}=record.state
+  if(step==='hold')return record
+  if(step==='pending')return {...record,note:'This cup already has a report. Add the other café’s report below.'}
+  if(step!=='find'||failures){
+    const note=step==='receipt'?'This rental is complete. Choose New rental, then Home → Try both reports.':'This rental is in progress. Continue below or choose New rental to start over.'
+    return {...record,note}
+  }
+  const sequence=[
+    [{type:'choose',bin:'C'},'bin','Choosing Park Coffee…'],
+    [{type:'scan',code:stores.C.code},'cup','Checking the Park bin label…'],
+    [{type:'scan',code:'CUP-07'},'ready','Checking cup 07…'],
+    [{type:'drop'},'pending','Recording the return at Park…'],
+    [{type:'compare',bin:'B',code:'CUP-07'},'hold','Comparing Harbor’s report…']
+  ]
+  for(const [sample,expected,message] of sequence){
+    desk.querySelector('.loading-return').textContent=message
+    record=await loadRecord({...sample,rentalId})
+    if(stale())return record
+    const next=record.state
+    if(next.rentalId!==rentalId||next.step!==expected||next.bin!=='C'||next.message){
+      return {...record,note:'The sample stopped. Check the current return below.'}
+    }
+  }
+  return record
+}
+async function refresh(event,quiet=false,twoReports=false){
+  const page=pageId()
+  if(!['desk','records'].includes(page)||$(page).hasAttribute('data-loading'))return
+  const number=++requestNumber
+  const stale=()=>number!==requestNumber||page!==pageId()
+  if(!quiet){
+    $(page).setAttribute('data-loading','')
+    $(page).querySelector('.tools')?.setAttribute('aria-busy','true')
+    $(page).querySelectorAll('button,input').forEach(control=>control.disabled=true)
+    if(page==='desk'&&$('hint'))$('hint').textContent=event?'Saving this step…':'Checking the latest return…'
+    if($('reloadDesk'))$('reloadDesk').textContent='Reloading…'
+  }
+  try{
+    let snapshot=await loadRecord(event)
+    if(!stale()&&twoReports&&!linkedRental)snapshot=await tryBothReports(snapshot,stale)
+    if(stale())return
+    const {state:next,note}=snapshot
     if(shared){
-      const options=event?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event)}:{cache:'no-store'}
-      options.headers={...options.headers,...roomHeaders}
-      const response=await fetch(event?'/api/event':'/api/desk',options)
-      if(!response.ok)throw Error()
-      const snapshot=await response.json()
-      if(number!==requestNumber||page!==pageId())return
       past=snapshot.history
-      next=snapshot.state
       if(cloud&&linkedRental){
         if(event?.type==='reset'&&linkedRental===event.rentalId)setLinkedRental(null)
         else if(linkedRental!==next.rentalId||!next.droppedAt){
@@ -103,42 +148,47 @@ async function refresh(event,quiet=false){
           return
         }
       }
-    }else next=offlineEvent(event)
+    }
     if(quiet&&$(page).querySelector('.top,.page-head')&&state&&JSON.stringify(state)===JSON.stringify(next)&&!$('reloadDesk'))return
     state=next
     stopCamera()
-    if(page==='desk')render()
+    if(page==='desk')render(note)
     else showRecords()
     if(!quiet)window.scrollTo(0,0)
   }catch{
-    if(number!==requestNumber||page!==pageId())return
+    if(stale())return
     stopCamera()
-    $(page).innerHTML='<header class="page-head"><h1>Check the return</h1></header><p class="lead">Could not confirm the latest status. Reload the record before trying again.</p><button class="action" id="reloadDesk">Reload record</button>'
+    $(page).innerHTML='<header class="page-head"><h1>Check the return</h1></header><p class="lead" role="alert">Could not confirm the latest status. Reload the record to see which steps were saved.</p><button class="action" id="reloadDesk">Reload record</button>'
     bind('reloadDesk',()=>refresh())
+    $('reloadDesk').focus()
+  }finally{
+    if(!stale())$(page).removeAttribute('data-loading')
   }
 }
-function route(){
+function route({twoReports=false}={}){
   if(cloud&&pickupLink.test(location.hash)){location.reload();return}
   if(location.hash==='#guide')$('guide').open=true
   if(cloud&&location.hash==='#testnet')$('testnet').open=true
   stopCamera()
   const page=pageId()
   document.querySelectorAll('main').forEach(el=>el.hidden=el.id!==page)
+  if(desk.hidden)desk.replaceChildren()
+  if($('records').hidden)$('records').replaceChildren()
   document.querySelectorAll('.rail a.tab').forEach(el=>{
     if(el.hash===(location.hash||'#home'))el.setAttribute('aria-current','page')
     else el.removeAttribute('aria-current')
   })
   if(['desk','records'].includes(page)){
-    $(page).innerHTML='<p role="status">Loading the return…</p>'
-    refresh()
+    $(page).removeAttribute('data-loading')
+    $(page).innerHTML='<p role="status" class="loading-return">Loading the return…</p>'
+    refresh(null,false,twoReports)
   }
   if(cloud&&location.hash==='#testnet')$('testnet').scrollIntoView()
   else if(location.hash==='#guide')$('guide').scrollIntoView()
   else window.scrollTo(0,0)
 }
 function change(event){
-  const payload={...event,rentalId:state.rentalId}
-  return !shared&&navigator.locks?navigator.locks.request(key,()=>refresh(payload)):refresh(payload)
+  return refresh({...event,rentalId:state.rentalId})
 }
 function showRecords(){
   const entries=[state,...past]
@@ -157,22 +207,42 @@ function showRecords(){
       return '<'+(i?'div':'a href="#return"')+' class="row"><span class="tile '+(s.step==='receipt'?'green':review.includes(s)?'warm':'pin')+'"><svg><use href="#i-'+(s.step==='receipt'?'fee':review.includes(s)?'bin':'tray')+'"/></svg></span><span><b>'+s.rentalId+' · '+label+(i?'':' →')+'</b><em>'+(stores[s.bin]?.name||'No bin selected')+' · Guest +'+s.guest+' · Café +'+s.cafe+' XLM</em>'+(notes.length?'<em>'+notes.join(' · ')+'</em>':'')+'</span></'+(i?'div':'a')+'>'
     }).join('')+'</section><a href="#fees" class="sub">Check pickup costs</a>'
 }
+// Calculate in hundredths of XLM. For an odd split, show the larger share.
+function pickupTarget(contribution, cost){
+  if(contribution>0)return Math.max(1,Math.ceil(cost/contribution))
+  return contribution===0 && cost===0 ? 1 : null
+}
 function calculate(){
   const valid=$('calculator').checkValidity()
   const [cups,fee,wash,trip]=['volume','rate','wash','trip'].map((id,i)=>i?Math.round($(id).valueAsNumber*100):$(id).valueAsNumber)
-  const net=cups*(fee-wash)-trip
+  const contribution=fee-wash
+  const net=cups*contribution-trip
   const fmt=cents=>(cents/100).toFixed(2)+' XLM'
-  $('marginLabel').textContent=valid?(net<0?'Shortfall per pickup':net?'Left after washing and travel':'Break-even pickup'):'Check the highlighted values'
+  const count=n=>n.toLocaleString('en-US')+' cup'+(n===1?'':'s')
+  const target=valid?pickupTarget(contribution,trip):null
+  $('cupTarget').textContent=!valid?'':target===null?'No volume covers these costs at this fee.':count(target)+' to cover the trip'
+  $('marginLabel').textContent=!valid?'Check the highlighted values':net<0?'Shortfall for '+count(cups):net?'Left after costs for '+count(cups):'Break-even pickup'
   $('margin').textContent=valid?fmt(Math.abs(net)):'—'
+  $('margin').classList.toggle('shortfall',valid && net<0)
   $('minimum').textContent=valid?'Minimum fee per cup · '+fmt(wash+Math.ceil(trip/cups)):
-    !$('volume').validity.valid?'Enter 1 to 10,000 whole cups.':'Use non-negative costs with up to two decimal places.'
-  const margin=fee-wash
-  const minimum=margin>0?Math.max(1,Math.ceil(trip/margin)):margin===0&&trip===0?1:null
-  $('cupTarget').textContent=!valid?'':minimum===null?'No volume covers these costs at this fee.':
-    minimum===1?'1 cup covers a pickup.':minimum+' cups needed to cover a pickup.'
+    !$('volume').validity.valid?'Enter 1 to 10,000 whole cups.':'Check the cost limits and use at most two decimal places.'
+  const share=Math.ceil(trip/2)
+  const split=pickupTarget(contribution,share)
+  $('sharedTrip').hidden=!valid
+  $('sharedTrip').textContent=!valid?'':split===null?'Even a shared trip leaves a shortfall.':
+    'Share the trip · '+count(split)+(split===1?' covers your ':' cover your ')+fmt(share)+' share.'+(trip%2?' Rounded up.':'')
+  for(const [id,n] of [['belowTarget',target-1],['atTarget',target]]){
+    const button=$(id)
+    button.hidden=!(n>0 && n<=10000)
+    if(!button.hidden){
+      button.textContent='Try '+count(n)
+      button.onclick=()=>{ $('volume').value=n; calculate() }
+    }
+  }
 }
 $('calculator').oninput=calculate
 $('calculator').onsubmit=e=>e.preventDefault()
+$('resetCosts').onclick=()=>{ $('calculator').reset(); calculate() }
 calculate()
 function formatDistance(meters){
   return meters>=1000?(meters/1000).toFixed(1)+' km':meters+' m'
@@ -228,13 +298,16 @@ function scanner(isBin,isCollector){
     (window.BarcodeDetector&&navigator.mediaDevices?action('scan','Scan with camera',true):'')+
     (isCollector?'':action('back','Change bin',true))
 }
-function render(){
+function render(note=''){
   const s=state, bin=stores[s.bin], other=s.bin==='B'?'C':'B'
   const {title,intro,body}=screen(s,bin,{action,scanner,locations,position,formatDistance})
   const phase={find:1,bin:2,cup:2,ready:2,pending:3,hold:3,missing:3,collect:3,receipt:4}[s.step]
   desk.innerHTML='<section class="panel"><div class="top"><small>CUP 07　 /　 '+s.rentalId+'</small><button id="reset">New rental</button></div><div class="phases" aria-label="Step '+phase+' of 4">'+['Find','Drop','Collect','Receipt'].map((v,i)=>'<span class="'+(i+1===phase?'current':i+1<phase?'done':'')+'">'+v+'</span>').join('')+'</div><h2 tabindex="-1">'+title+'</h2><p>'+intro+'</p><p role="status" id="hint"></p>'+(s.lastErrorIsLabel&&s.labelErrors>=3&&s.message?'<p>Repeated mismatches. Check both labels before continuing.</p>':'')+'<div class="tools">'+body+'</div></section><p class="fine">'+storageLabel()+(s.step==='receipt'?'':' · Fictional cafés · No funds moved')+'</p>'
-  $('hint').textContent=s.message||''
-  desk.querySelector('h2').focus({preventScroll:true})
+  $('hint').textContent=s.message||note
+  desk.querySelector('.phases .current').setAttribute('aria-current','step')
+  const heading=desk.querySelector('h2')
+  heading.setAttribute('aria-describedby','hint')
+  heading.focus({preventScroll:true})
   if(cloud) attachSharedControls(s)
   bindScreen(s,bin,other)
 }
@@ -246,7 +319,7 @@ function attachSharedControls(s){
       action('shareDesk','Copy pickup link',true)+action('refreshDesk','Refresh receipt',true)+
       '<input id="pickupLink" hidden readonly aria-label="Pickup link"><p id="shareStatus" role="status"></p>'
     const mode=desk.querySelector('.mode')
-    if(mode)mode.before(bar)
+    if(mode)mode.after(bar)
     else desk.querySelector('.tools').append(bar)
     bind('shareDesk',async()=>{
       const link=location.origin+location.pathname+'#join='+room+'&rental='+s.rentalId
@@ -261,9 +334,9 @@ function attachSharedControls(s){
   const box=document.createElement('section')
   box.className='handoff'
   box.innerHTML='<strong>Could both cafés collect the fee?</strong>'+
-    '<p>Compare this simulation with a separate testnet return at the same café. This check sends no payment.</p>'+
+    '<p>Check a separate testnet run for this café. No payment is sent.</p>'+
     action('queryLedger','Compare with Stellar',true)+
-    '<p class="live-status" role="status"></p><a class="duplicate-link" hidden target="_blank" rel="noreferrer"></a><a class="sub" href="#testnet">See the Harbor testnet example →</a>'
+    '<p class="live-status" role="status"></p><a class="duplicate-link" hidden target="_blank" rel="noreferrer"></a><a class="sub" href="#testnet">See both testnet examples →</a>'
   desk.querySelector('.tools').insertBefore(box,$('inspect').parentElement)
   if (Number.isSafeInteger(s.confirmedAt)) {
     import('./proof-view.mjs').then(({attachReplay})=>attachReplay(box,s)).catch(()=>{
@@ -283,8 +356,8 @@ function attachSharedControls(s){
       const match=sameSplit?'The 10 + 1 split matches.':'The amounts differ.'
       const collector=s.bin==='B'?'Both examples use Harbor.':'Both examples use Park.'
       const otherCafe=s.bin==='B'?'Park':'Harbor'
-      status.textContent=match+' '+collector+' '+otherCafe+
-        ' had both signatures, but the same deposit was already spent. No second payout.'
+      status.textContent=match+' '+collector+' Stellar rejected '+otherCafe+
+        '’s claim on the same deposit. No second payout.'
       const link=document.createElement('a')
       link.href='https://horizon-testnet.stellar.org/transactions/'+hash+'/operations'
       link.textContent='Stellar testnet payout · Ledger '+ledger+' ↗'
@@ -319,6 +392,7 @@ function bindScreen(s,bin,other){
     change({type:'compare',bin:normalizeBin($('otherBin').value),code:normalizeCup($('otherCup').value)})
   }
   bind('conflict',()=>change({type:'conflict',bin:other}))
+  bind('reportAgain',()=>change({type:'compare',bin:other,code:'CUP-07'}))
   bind('scan',scanCamera)
   bind('wrongFee',()=>submitCode('CUP-07',false,true))
   bind('failFee',()=>submitCode('CUP-07',true))
@@ -363,6 +437,10 @@ function bindScreen(s,bin,other){
 }
 document.querySelectorAll('.rail a.tab').forEach((el,i)=>el.dataset.name=['Home','Return','Pickups','Costs','Labels'][i])
 for(const id of ['start','bottomStart'])bind(id,()=>{location.hash='return'})
+bind('twoReports',()=>{
+  history.pushState(null,'','#return')
+  route({twoReports:true})
+})
 window.addEventListener('hashchange',route)
 window.addEventListener('pagehide',stopCamera)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera()})

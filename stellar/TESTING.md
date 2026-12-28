@@ -31,7 +31,7 @@ npm run testnet:verify
 
 The [published receipt](proof.mjs) contains public references. The [verifier](testnet.mjs) checks Horizon's test network passphrase and reads six transactions by hash. It verifies the signatures from the dedicated claimant and Loop, the balance ID derived from the deposit, both payment destinations and the precise reasons for the two failures. The expected result is four successful transactions plus two failed attempts recorded on the ledger.
 
-For a browser cross-check, go to https://cuprelay.solhun.com/#testnet and select **Verify on Stellar**. This lighter check reads four recorded transactions and the settlement operations. The button never requests funds. The development command performs the additional signature and operation-result checks.
+For a browser cross-check, go to https://cuprelay.solhun.com/#testnet and choose which café collected the cup. Select **Verify on Stellar** for Harbor and again for Park. For each run this reads four transactions and both sets of settlement operations. Check the same balance ID, distinct claimants, the same guest and the two different fee destinations. Only the first claim succeeds. The button never requests funds. The development command performs the additional signature and operation-result checks.
 
 ## 3. Rebuild on Testnet (writes test data)
 

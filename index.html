@@ -28,21 +28,25 @@
 </nav>
 <main id="home" class="col">
  <header class="page-head"><h1>CupRelay</h1><button id="start" class="action">Find a return bin <svg><use href="#i-arrow"/></svg></button></header>
- <p class="lead">Return your cup at either café after hours. A copied QR code can trigger two reports. Stellar lets the same deposit pay out only once.<br> <span class="notice">Local demo · Fictional cafés · No funds move</span></p>
+ <p class="lead">Loop Coffee is closed. Return cup 07 at either café. Stellar lets only one café claim the deposit.<br> <span class="notice">Local demo · Fictional cafés · No funds move</span></p>
+ <button id="twoReports" class="row" aria-labelledby="reportAction" aria-describedby="reportScenario">
+  <span class="tile warm"><svg aria-hidden="true"><use href="#i-cup"/></svg></span>
+  <span><span id="reportScenario"><b>What if both cafés report cup 07?</b><em>Same QR code. Park first, then Harbor.</em></span><strong id="reportAction">Try both reports <svg aria-hidden="true"><use href="#i-arrow"/></svg></strong></span>
+ </button>
  <details id="guide" class="guide">
   <summary>How to test a return · 2 min</summary>
   <ol>
    <li><b>Guest.</b> Choose Find a return bin → Harbor Coffee. Use the sample bin and cup codes, then Confirm drop-off. Expect a pending receipt and 0 paid.</li>
    <li><b>Collector.</b> <span class="only-cloud">Select Copy pickup link and open it on another device, or stay here. </span>Choose Next morning → Scan collected cup. Expect +10 XLM for the guest and +1 for Harbor. <span class="only-cloud">On the first device, select Refresh receipt.</span></li>
    <li><b>Repeat.</b> Scan the same cup again. Expect +0 additional payout and just one entry in Café pickups for this rental.</li>
-   <li><b>Try a copied QR code.</b> Start a new rental. After drop-off, choose Demo controls → Test a second bin claim. The refund and fee stay on hold until a collector checks the cup.</li>
+   <li><b>Try a copied QR code.</b> Choose New rental, then Home → Try both reports. Check the sample labels at Park before scanning the collected cup. The refund and fee stay on hold until the collector checks the cup.</li>
   </ol>
   <p class="only-cloud">Try Compare another return with PARK-C and CUP-07 after a Harbor drop. A collector must resolve the conflicting reports before payment. A copied label alone cannot prove delivery.</p>
   <a class="sub" href="#return">Start the test →</a>
  </details>
  <details id="testnet" class="guide only-cloud">
   <summary>Two claims, one payout · Stellar testnet</summary>
-  <p>Loop accepts returns at Harbor or Park. A collector checks the physical cup. In this separate testnet run, each café tried to claim the same deposit with Loop’s signature and its own.</p>
+  <p>Each testnet example uses its own deposit. In each run, both cafés tried to claim that deposit. The physical pickup is simulated.</p>
   <ol id="testnetSteps"></ol>
   <button class="action" id="verifyRun">Verify on Stellar</button>
   <p role="status" id="runStatus">Check four records and the payout amounts without a wallet. No payment is sent.</p>
@@ -68,16 +72,27 @@
 <main id="records" class="col" hidden></main>
 <main id="fees" class="col" hidden>
  <header class="page-head"><h1>Pickup costs</h1><a href="#pickups" class="sub">Café pickups</a></header>
- <p class="lead">How many cups would cover one pickup? Try your own costs. XLM is Stellar’s currency.</p>
- <div class="result" aria-live="polite"><span id="marginLabel"></span><b id="margin"></b><span id="cupTarget"></span><span id="minimum"></span></div>
+ <p class="lead">How many cups pay for a pickup? Compare one café paying for the trip with two cafés splitting it equally.</p>
+ <section class="result" aria-label="Pickup estimate" aria-live="polite" aria-atomic="true">
+  <span class="cost-title">Your café pays for the trip</span>
+  <b id="cupTarget"></b>
+  <span class="net-line"><span id="marginLabel"></span><strong id="margin"></strong></span>
+  <span id="minimum"></span>
+  <p id="sharedTrip"></p>
+ </section>
+ <div class="cost-controls" aria-label="Try different pickup sizes" role="group">
+  <button type="button" id="belowTarget"></button>
+  <button type="button" id="atTarget"></button>
+  <button type="button" id="resetCosts">Reset example</button>
+ </div>
  <form id="calculator" class="sec">
- <h2>One pickup · editable example</h2>
+ <h2>One café’s costs · test XLM</h2>
  <label>Cups collected<input type="number" required min="1" max="10000" value="12" id="volume"></label>
  <label>Pickup fee per cup (XLM)<input type="number" required min="0" max="11000" step="0.01" value="1" id="rate"></label>
  <label>Washing per cup (XLM)<input type="number" required min="0" max="1000" step="0.01" value="0.25" id="wash"></label>
- <label>Trip cost (XLM)<input type="number" required min="0" max="10000" step="0.01" value="6" id="trip"></label>
+ <label>Full trip cost (XLM)<input type="number" required min="0" max="10000" step="0.01" value="6" id="trip"></label>
  </form>
- <p class="fine">Illustrative inputs only. The calculation excludes network fees, rent and other overhead. Changing these values does not change the 10 + 1 demo.</p>
+ <p class="fine">These are sample costs. XLM is Stellar’s currency. Each café washes its own cups. Only the trip cost is shared. Estimates exclude network fees, rent and other overhead. The demo still pays 10 + 1.</p>
  <a class="action" href="#return">Try a return</a>
 </main>
 <dialog id="movie"><button id="closeMovie" aria-label="Close demo">×</button><video controls playsinline preload="none"></video></dialog>
