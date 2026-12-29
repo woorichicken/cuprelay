@@ -55,8 +55,8 @@ async function api(req, res, path) {
   }
 }
 
-const types={jpg:'image/jpeg',html:'text/html; charset=utf-8',css:'text/css',mjs:'text/javascript',svg:'image/svg+xml',mp4:'video/mp4',vtt:'text/vtt'}
-const allowed=/^\/(?:index\.html|codes\.html|demo\/landing\.jpg|(?:style|tokens)\.css|(?:ui|return|screens)\.mjs|stellar\/[\w-]+\.mjs|[\w-]+\.svg|demo\.(?:mp4|vtt))$/
+const types={ico:'image/x-icon',png:'image/png',jpg:'image/jpeg',html:'text/html; charset=utf-8',css:'text/css',mjs:'text/javascript',svg:'image/svg+xml',mp4:'video/mp4',vtt:'text/vtt'}
+const allowed=/^\/(?:index\.html|codes\.html|favicon\.ico|(?:apple-)?icon\.png|demo\/landing\.jpg|(?:style|tokens)\.css|(?:ui|return|screens)\.mjs|stellar\/[\w-]+\.mjs|[\w-]+\.svg|demo\.(?:mp4|vtt))$/
 createServer(async(req,res)=>{
   if(!localRequest(req))return json(res,403,{error:'Use the local desk origin.'})
   const path=req.url.split('?')[0] || '/'

@@ -299,3 +299,18 @@ html:not([data-shared-desk]) .only-cloud{display:none}
 .proof-details code{display:block;overflow-wrap:anywhere;margin-top:var(--space-1)}
 #recovery h3{margin-top:18px}
 #recovery p,#deadlineSteps{margin:10px 0}
+
+.avatar img{display:block}
+#home .page-head .brand-name{display:inline-flex;align-items:center;gap:var(--space-2);white-space:nowrap}
+#home .brand-name img{display:block;flex:none}
+@media(max-width:700px){
+ #home .page-head .brand-name{font-size:21px;gap:6px}
+ #home .brand-name img{width:32px;height:32px}
+}
+@media(max-width:374px){
+ #home .page-head .brand-name{font-size:18px;gap:4px}
+ #home .brand-name img{width:28px;height:28px}
+}
+@media(max-width:319px){
+ #home .page-head{flex-wrap:wrap}
+}

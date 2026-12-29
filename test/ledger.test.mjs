@@ -203,11 +203,17 @@ test('PORT=0 isolates sessions, rejects foreign origins and malformed input, pre
   for (const bad of ['{', 'null', '{}', '{"type":"reset"}', '{"type":"other","rentalId":"CR-007-01"}'])
     assert.equal((await post(bad)).status, 400)
   assert.deepEqual(await b.request(), { state: fresh(), history: [] })
-  for (const [path, mime] of [['/tokens.css', 'text/css'], ['/screens.mjs', 'text/javascript']]) {
+  for (const [path, mime] of [['/tokens.css', 'text/css'], ['/screens.mjs', 'text/javascript'], ['/favicon.svg', 'image/svg+xml']]) {
     const response = await fetch(b.url + path)
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('content-type'), mime)
     assert.equal(await response.text(), readFileSync(new URL('..' + path, import.meta.url), 'utf8'))
+  }
+  for (const [path, mime] of [['/favicon.ico', 'image/x-icon'], ['/apple-icon.png', 'image/png'], ['/icon.png', 'image/png']]) {
+    const icon = await fetch(b.url + path + '?v=sample')
+    assert.equal(icon.status, 200, path)
+    assert.equal(icon.headers.get('content-type'), mime)
+    assert.deepEqual(Buffer.from(await icon.arrayBuffer()), readFileSync(new URL('..' + path, import.meta.url)))
   }
   for (const path of ['/', '/codes.html', '/style.css', '/ui.mjs', '/return.mjs', '/stellar/settlement.mjs', '/demo/landing.jpg', '/logo.svg', '/demo.vtt'])
     assert.equal((await fetch(b.url + path, { method: 'HEAD' })).status, 200, path)
