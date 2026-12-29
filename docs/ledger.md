@@ -37,6 +37,8 @@ const desk = await response.json()
 
 | Event type | Fields in addition to `type` and `rentalId` |
 | --- | --- |
+| `sampleReports` | No other fields. Only a fresh, error-free rental accepts the two sample reports. A single write records the conflicting bins with both payments on hold. |
+| `skipDeadline` | No other fields. Only an unresolved drop can advance to the simulated deadline. |
 | `choose`, `conflict` | `bin` of B or C |
 | `compare` | After drop-off, send `bin` B or C and `code` CUP-07. A competing bin or three repeat reports at the original bin puts both credits on hold. |
 | `scan` | `code` for the bin or cup |

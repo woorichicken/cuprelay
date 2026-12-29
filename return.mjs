@@ -25,6 +25,18 @@ export function transition(state, event, now=Date.now(), simulator=createSimulat
     failures:state.failures+1, labelErrors:(state.labelErrors||0)+Number(label), lastErrorIsLabel:label, message
   })
   if(event.rentalId!==state.rentalId) return state
+  if(type==='sampleReports'){
+    if(state.step!=='find'||state.failures)return state
+    const sequence=[
+      {type:'choose',bin:'C'},
+      {type:'scan',code:stores.C.code},
+      {type:'scan',code:'CUP-07'},
+      {type:'drop'},
+      {type:'compare',bin:'B',code:'CUP-07'}
+    ]
+    const sample=sequence.reduce((s,step)=>transition(s,{...step,rentalId:state.rentalId},now,simulator),state)
+    return sample.step==='hold'&&sample.holdReason==='conflict'?sample:state
+  }
   if(state.step==='recovered')return state
   if(type==='skipDeadline'){
     if(!awaitingSettlement(state)||!Number.isSafeInteger(state.droppedAt))return state

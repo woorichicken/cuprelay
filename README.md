@@ -77,6 +77,8 @@ No account, wallet or hardware is required. You can play both roles on one phone
 5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four records and the three settlement operations. It opens no wallet and submits nothing. Harbor and Park each have a separate recorded run. The desk selects the matching café. Open the settlement and the other café’s rejected claim side by side. The developer verifier checks both signatures on each attempt. A network failure leaves the simulation unchanged.
 6. **Conflict** — Start a new rental, drop at Park, then choose **Demo controls → Test a second bin claim**. Expect a hold and zero paid.
 
+**Interrupted demo**. If a request fails, choose **Reload record**. It checks the current rental without posting again. The shortcut saves both sample reports in one update. You can retry if neither was saved. After a completed rental the shortcut offers a new rental and keeps the old receipt in Café pickups. A failed background refresh keeps any code you have typed in the form.
+
 A shared link grants both demo roles, including permission to reset this desk. Use only sample data. Records expire after 24 hours without changes. This is a prototype with no employee authentication. The hosted desk uses a Cloudflare Durable Object per room. The server checks each transition, serializes concurrent events and retains up to 30 previous rentals. Browser location and camera data stay on the device.
 
 The older single-browser fallback at https://woorichicken.github.io/cuprelay/ has no device sharing or live lookup.

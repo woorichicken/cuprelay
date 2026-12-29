@@ -59,3 +59,14 @@ test('testnet feedback has its own screen category without a transaction hash', 
     testnet: { clear: 0, confusing: 1, broken: 0 }
   })
 })
+
+test('Deadline guide, refund and overview keep independent anonymous counters',async()=>{
+  const request=fixture()
+  for(const screen of ['home','recovery','recovered']){
+    assert.equal((await request({screen,vote:'clear'})).status,201)
+  }
+  const {total,counts}=await (await request()).json()
+  assert.equal(total,3)
+  assert.deepEqual(Object.keys(counts).sort(),['home','recovered','recovery'])
+  assert.ok(Object.values(counts).every(row=>row.clear===1))
+})

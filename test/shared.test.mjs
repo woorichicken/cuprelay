@@ -143,3 +143,16 @@ test('Collection and deadline requests share one terminal outcome, whichever arr
     assert.deepEqual(await send(),first)
   }
 })
+
+test('Concurrent demo starts record a single conflict and cannot reopen another rental',async()=>{
+  const {send}=fixture()
+  const sample={type:'sampleReports',rentalId:'CR-007-01'}
+  const [a,b]=await Promise.all([send(sample),send(sample)])
+  assert.deepEqual(a,b)
+  assert.deepEqual([b.state.step,b.state.conflicts,b.state.guest,b.state.cafe],['hold',1,0,0])
+  await send({...sample,type:'skipDeadline'})
+  await send({...sample,type:'reset'})
+  const next=await send(sample)
+  assert.equal(next.state.step,'find')
+  assert.equal(next.history[0].step,'recovered')
+})

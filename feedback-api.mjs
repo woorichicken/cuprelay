@@ -1,4 +1,4 @@
-const rooms = new Set(['home', 'guide', 'testnet', 'find', 'scan', 'drop', 'pending', 'pickup', 'review', 'receipt', 'pickups', 'costs', 'return'])
+const rooms = new Set(['home', 'guide', 'testnet', 'recovery', 'recovered', 'find', 'scan', 'drop', 'pending', 'pickup', 'review', 'receipt', 'pickups', 'costs', 'return'])
 const votes = new Set(['clear', 'confusing', 'broken', 'verify'])
 const feedbackStore = 'cuprelay-feedback-v1'
 const maxBytes = 128

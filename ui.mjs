@@ -91,35 +91,32 @@ async function loadRecord(event){
     return await response.json()
   }finally{clearTimeout(timeout)}
 }
-async function tryBothReports(record,stale){
-  const {step,failures,rentalId}=record.state
-  if(step==='hold')return record
-  if(step==='pending')return {...record,note:'This cup already has a report. Add the other café’s report below.'}
-  if(step!=='find'||failures){
-    const note=isClosed(record.state)?'This rental is complete. Choose New rental, then Home → Try both reports.':'This rental is in progress. Continue below or choose New rental to start over.'
-    return {...record,note}
-  }
-  const sequence=[
-    [{type:'choose',bin:'C'},'bin','Choosing Park Coffee…'],
-    [{type:'scan',code:stores.C.code},'cup','Checking the Park bin label…'],
-    [{type:'scan',code:'CUP-07'},'ready','Checking cup 07…'],
-    [{type:'drop'},'pending','Recording the return at Park…'],
-    [{type:'compare',bin:'B',code:'CUP-07'},'hold','Comparing Harbor’s report…']
-  ]
-  for(const [sample,expected,message] of sequence){
-    desk.querySelector('.loading-return').textContent=message
-    record=await loadRecord({...sample,rentalId})
-    if(stale())return record
-    const next=record.state
-    if(next.rentalId!==rentalId||next.step!==expected||next.bin!=='C'||next.message){
-      return {...record,note:'The sample stopped. Check the current return below.'}
-    }
-  }
-  return record
+function canStartDemo(s){
+  return s.step==='find'&&!s.failures
 }
-async function refresh(event,quiet=false,twoReports=false){
+function showDemoOptions(demo){
+  const deadline=demo==='tryDeadline'
+  const {rentalId}=state
+  if(isClosed(state)||canStartDemo(state)){
+    const restart=isClosed(state)
+    const id=restart?'restartDemo':'resumeDemo'
+    const label=deadline?'deadline demo':'two reports'
+    $('hint').textContent=restart?'This rental is complete. Its receipt will stay in Café pickups.':'No reports were saved. You can try again.'
+    desk.querySelector('.tools').insertAdjacentHTML('afterbegin',action(id,(restart?'New rental · Try ':'Retry ')+label))
+    bind(id,()=>refresh({type:restart?'reset':'sampleReports',rentalId},false,demo))
+    return
+  }
+  if(deadline&&$('skipDeadline')){
+    $('skipDeadline').focus({preventScroll:true})
+    $('skipDeadline').scrollIntoView({block:'center'})
+  }else if(!$('hint').textContent&&state.step!=='hold'){
+    $('hint').textContent=state.step==='pending'?'This cup already has a report. Add the other café’s report below.':'This rental is in progress. Continue below or choose New rental to start over.'
+  }
+}
+async function refresh(event,quiet=false,demo='',readOnly=false){
   const page=pageId()
   if(!['desk','records'].includes(page)||$(page).hasAttribute('data-loading'))return
+  if(quiet&&$('reloadDesk'))return
   const number=++requestNumber
   const stale=()=>number!==requestNumber||page!==pageId()
   if(!quiet){
@@ -131,8 +128,11 @@ async function refresh(event,quiet=false,twoReports=false){
   }
   try{
     let snapshot=await loadRecord(event)
-    if(!stale()&&twoReports&&!linkedRental)snapshot=await tryBothReports(snapshot,stale)
+    if(!stale()&&demo&&!linkedRental&&!readOnly&&event?.type!=='sampleReports'&&canStartDemo(snapshot.state)){
+      snapshot=await loadRecord({type:'sampleReports',rentalId:snapshot.state.rentalId})
+    }
     if(stale())return
+    $(page).querySelector('.sync-warning')?.remove()
     const {state:next,note}=snapshot
     if(shared){
       past=snapshot.history
@@ -156,17 +156,26 @@ async function refresh(event,quiet=false,twoReports=false){
     if(page==='desk')render(note)
     else showRecords()
     if(!quiet)window.scrollTo(0,0)
+    if(page==='desk'&&demo&&!linkedRental)showDemoOptions(demo)
   }catch{
     if(stale())return
+    if(quiet&&$(page).querySelector('.top,.page-head')){
+      if(!$(page).querySelector('.sync-warning')){
+        const anchor=$(page).querySelector('.tools,.page-head')
+        anchor.insertAdjacentHTML('beforebegin','<p class="sync-warning" role="status">Could not refresh. Showing the last saved return. <button class="sub" id="syncAgain">Try again</button></p>')
+        bind('syncAgain',()=>refresh(null,true))
+      }
+      return
+    }
     stopCamera()
     $(page).innerHTML='<header class="page-head"><h1>Check the return</h1></header><p class="lead" role="alert">Could not confirm the latest status. Reload the record to see which steps were saved.</p><button class="action" id="reloadDesk">Reload record</button>'
-    bind('reloadDesk',()=>refresh())
+    bind('reloadDesk',()=>refresh(null,false,demo,true))
     $('reloadDesk').focus()
   }finally{
     if(!stale())$(page).removeAttribute('data-loading')
   }
 }
-async function route({twoReports=false,deadline=false}={}){
+function route({demo=''}={}){
   if(cloud&&pickupLink.test(location.hash)){location.reload();return}
   const section=location.hash.slice(1)
   const canOpen=section==='guide'||(cloud&&['testnet','recovery'].includes(section))
@@ -185,12 +194,7 @@ async function route({twoReports=false,deadline=false}={}){
     $(page).removeAttribute('data-loading')
     $(page).innerHTML='<p role="status" class="loading-return">Loading the return…</p>'
     window.scrollTo(0,0)
-    await refresh(null,false,twoReports)
-    if(deadline && pageId()==='desk' && $('skipDeadline')){
-      $('skipDeadline').focus({preventScroll:true})
-      $('skipDeadline').scrollIntoView({block:'center'})
-    }
-    return
+    return refresh(null,false,demo)
   }
   if(details)details.scrollIntoView()
   else window.scrollTo(0,0)
@@ -452,7 +456,7 @@ document.querySelectorAll('.rail a.tab').forEach((el,i)=>el.dataset.name=['Home'
 for(const id of ['start','bottomStart'])bind(id,()=>{location.hash='return'})
 for(const id of ['twoReports','tryDeadline'])bind(id,()=>{
   history.pushState(null,'','#return')
-  route({twoReports:true,deadline:id==='tryDeadline'})
+  route({demo:id})
 })
 window.addEventListener('hashchange',route)
 window.addEventListener('pagehide',stopCamera)

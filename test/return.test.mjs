@@ -181,3 +181,18 @@ test('The deadline screen has no collection proof, export or repeat payment cont
   assert.match(render(recovered,true),/href="#recovery"/)
   assert.doesNotMatch(render(next(check,'verify',collector)),/skipDeadline/)
 })
+
+test('The demo applies both reports in one step and preserves ongoing and closed rentals',()=>{
+ const sample=next(fresh(),'sampleReports')
+ let manual=next(fresh(),'choose',{bin:'C'})
+ manual=next(manual,'scan',{code:'PARK-C'})
+ manual=next(manual,'scan',{code:'CUP-07'})
+ manual=next(manual,'drop')
+ manual=next(manual,'compare',{bin:'B',code:'CUP-07'})
+ assert.deepEqual(sample,manual)
+ const refund=next(sample,'skipDeadline')
+ const mismatch=next(next(chosen,'scan',{code:'PARK-C'}),'back')
+ for(const s of [chosen,cup,ready,pending,check,mismatch,sample,refund,next(check,'verify',collector)]){
+  assert.equal(next(s,'sampleReports'),s)
+ }
+})

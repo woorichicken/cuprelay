@@ -1,6 +1,7 @@
 const rail = document.querySelector('.rail')
 const desk = document.getElementById('desk')
 const screenLabels = {
+  recovery: 'Deadline guide', recovered: 'Deadline refund',
   home: 'Overview', guide: 'Test guide', testnet: 'Stellar testnet', find: 'Find a bin', scan: 'Scan labels',
   drop: 'Drop-off', pending: 'Waiting for pickup', pickup: 'Pickup', review: 'Review a return',
   receipt: 'Receipt', pickups: 'Café pickups', costs: 'Pickup costs', return: 'Return a cup'
@@ -8,6 +9,7 @@ const screenLabels = {
 
 function currentScreen() {
   if (!desk.hidden) {
+    if (desk.querySelector('.deadline-refund')) return 'recovered'
     for (const [id, screen] of [
       ['retry','receipt'], ['resolve','review'], ['found','review'], ['verify','pickup'],
       ['collect','pending'], ['drop','drop'], ['manual','scan'], ['search','find']
@@ -16,11 +18,14 @@ function currentScreen() {
   }
   if (!document.getElementById('records').hidden) return 'pickups'
   if (!document.getElementById('fees').hidden) return 'costs'
-  const panels = ['testnet', 'guide'].map(id => document.getElementById(id))
+  const panels = ['recovery', 'testnet', 'guide'].map(id => document.getElementById(id))
     .filter(panel => panel?.open)
     .map(panel => ({ id: panel.id, rect: panel.getBoundingClientRect() }))
     .filter(({rect}) => rect.bottom > 0 && rect.top < innerHeight)
-    .sort((a,b) => Math.abs(a.rect.top) - Math.abs(b.rect.top))
+    .sort((a,b) => {
+      const visible = rect => Math.min(innerHeight,rect.bottom) - Math.max(0,rect.top)
+      return visible(b.rect) - visible(a.rect)
+    })
   return panels[0]?.id ?? 'home'
 }
 

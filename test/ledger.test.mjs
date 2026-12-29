@@ -268,3 +268,16 @@ test('Two SQLite writers racing pickup and deadline can close the same balance o
   assert.deepEqual(await a.request(skip),paid)
   assert.deepEqual(await b.request(),paid)
 })
+
+test('The local desk records both sample reports or neither',()=>{
+  const ledger=openLedger(':memory:')
+  try{
+    const event={type:'sampleReports',rentalId:first}
+    assert.throws(()=>ledger.post({...event,bin:'B'}),TypeError)
+    assert.equal(ledger.desk().state.step,'find')
+    const saved=ledger.post(event)
+    assert.equal(saved.state.step,'hold')
+    assert.equal(saved.state.conflicts,1)
+    assert.deepEqual(ledger.post(event),saved)
+  }finally{ledger.close()}
+})
