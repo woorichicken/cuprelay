@@ -9,8 +9,10 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test test/*.test.mjs stellar/*.test.mjs",
-    "test:sdk": "node test/sdk-check.mjs",
+    "test:sdk": "node --test test/recovery-sdk.mjs && node test/sdk-check.mjs",
     "testnet:run": "node scripts/testnet.mjs --new-testnet-run",
+    "recovery:run": "node scripts/recovery.mjs --new-testnet-run",
+    "recovery:verify": "node scripts/recovery.mjs --verify",
     "testnet:verify": "node scripts/testnet.mjs --verify"
   },
   "devDependencies": {

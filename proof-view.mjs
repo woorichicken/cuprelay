@@ -1,3 +1,4 @@
+import timed from './stellar/recovery-proof.mjs'
 import harborProof, { parkProof } from './stellar/proof.mjs'
 import { testReceipt, receiptMemo } from './return.mjs'
 
@@ -107,6 +108,41 @@ function installExamples() {
 }
 
 installExamples()
+
+function installRecovery() {
+  const { deadline, transactions: tx } = timed
+  const button = document.getElementById('verifyDeadline')
+  const status = document.getElementById('deadlineStatus')
+  const utc = date => date.toISOString().replace('T',' ').slice(0,19)+' UTC'
+  document.getElementById('cutoff').textContent = 'Test cutoff · ' + utc(new Date(deadline * 1000))
+  document.getElementById('deadlineSteps').replaceChildren(
+    transactionStep(tx.funding, 'Two rentals funded · 10 + 1 XLM each.'),
+    transactionStep(tx.early, 'Too soon · The guest could not claim yet.'),
+    transactionStep(tx.late, 'Too late · Park could no longer claim.'),
+    transactionStep(tx.refund, 'Guest +10 · No café signature.'),
+    transactionStep(tx.returnFee, 'Loop reclaimed its unused 1 XLM.'),
+    transactionStep(tx.duplicate, 'Second refund refused · No extra payment.')
+  )
+  button.onclick = async () => {
+    button.disabled = true
+    status.dataset.state = 'checking'
+    status.textContent = 'Checking six transaction records…'
+    try {
+      const response = await fetch('/api/recovery',{redirect:'error',cache:'no-store',
+        credentials:'omit',signal:AbortSignal.timeout(15000)})
+      const data = await response.json()
+      const close = new Date(data.closedAt)
+      if (!response.ok || data.hash !== tx.refund.hash || data.deadline !== deadline ||
+          !Number.isFinite(close.getTime()) || close.getTime() < deadline * 1000) throw Error()
+      status.textContent = 'Stellar testnet matched · Guest claimed 10 XLM on '+utc(close)+'.'
+      status.dataset.state = 'verified'
+    } catch {
+      status.dataset.state = 'unavailable'
+      status.textContent = 'Live check unavailable. Showing saved references only.'
+    } finally { button.disabled = false }
+  }
+}
+installRecovery()
 
 export function attachReplay(box, state) {
   const input = testReceipt(state)

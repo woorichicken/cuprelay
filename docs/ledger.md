@@ -2,6 +2,8 @@
 
 The desk simulates a guest refund of 10 XLM and a pickup fee of 1 XLM. **No funds move.** The server checks an unsigned example locally. It never signs, submits, or looks up a Stellar transaction. No transaction hash is required.
 
+A pending, disputed, missing or in-review return can also end with **Demo · Skip to deadline**. This records a simulated day-14 refund, returns the unused fee to Loop and closes the rental. It contributes no café fee or completed pickup. A second device cannot settle the same return afterward. This action does not start a timer or create a Stellar transaction.
+
 ## Run the desk
 
 Use Node.js 22.13 or a recent LTS release such as Node.js 24 with built-in `node:sqlite`. From the repository root, run `node server.mjs` and open the printed loopback URL. The default port is 4173.

@@ -1,3 +1,4 @@
+import timed from './recovery-proof.mjs'
 import harborProof, { parkProof } from './proof.mjs'
 
 async function horizon(path) {
@@ -44,4 +45,40 @@ export async function verifyRun(read = horizon, bin = 'B') {
   if (winner.claimant === other.claimant || winner.guest !== other.guest || winner.collector === other.collector)
     throw Error('Expected two different claimants and collectors for one guest')
   return { hash:settlement.hash, ledger:settlement.ledger, balanceId:proof.balanceId }
+}
+
+export async function verifyDeadline(read = horizon) {
+  const {transactions,deadline,balanceIds} = timed
+  const phases = ['funding','early','late','refund','returnFee','duplicate']
+  const rows = await Promise.all(phases.map(async label => {
+    const tx = transactions[label]
+    const suffix = tx.success ? '/operations' : '/operations?include_failed=true'
+    const response = await read(tx.hash + suffix)
+    const ops = response._embedded.records
+    const before = label === 'funding' || label === 'early'
+    if (ops.length !== (label === 'funding' ? 4 : 1) || !ops.every(op => {
+      const closed = Date.parse(op.created_at) / 1000
+      return Number.isSafeInteger(closed) && (closed < deadline) === before &&
+        op.transaction_successful === tx.success && op.transaction_hash === tx.hash
+    })) throw Error('Unexpected deadline or transaction')
+    return ops
+  }))
+  const [[,,deposit,fee],[early],[late],[refund],[unused],[repeat]] = rows
+  const validReserve = (op, amount) => {
+    const list = op.claimants
+    return op.type === 'create_claimable_balance' && op.asset === 'native' && op.amount === amount &&
+      list.length === 3 && new Set(list.map(c=>c.destination)).size === 3 &&
+      list.filter(c=>c.predicate.abs_before_epoch === String(deadline)).length === 2 &&
+      list.some(c=>c.destination === op.source_account && c.predicate.not?.abs_before_epoch === String(deadline))
+  }
+  if (!validReserve(deposit,'10.0000000') || !validReserve(fee,'1.0000000') ||
+      !deposit.source_account || !fee.source_account || deposit.source_account === fee.source_account)
+    throw Error('Unexpected reserves')
+  const checks = [[early,deposit.source_account],[refund,deposit.source_account],
+    [repeat,deposit.source_account],[unused,fee.source_account],[late,late.claimant]]
+  if (![deposit,fee].every(r=>r.claimants.some(c=>c.destination===late.claimant && c.predicate.abs_before_epoch===String(deadline))) ||
+      !checks.every(([op,account])=>op.type === 'claim_claimable_balance' &&
+        op.claimant === account && op.balance_id === balanceIds[op===unused ? 3 : 2]))
+    throw Error('Wrong deadline claim')
+  return {hash:transactions.refund.hash,deadline,closedAt:refund.created_at}
 }

@@ -1,4 +1,4 @@
-import { stores, distance } from './return.mjs'
+import { stores, distance, awaitingSettlement, deadlineDays } from './return.mjs'
 
 function reportDelay(first,second){
   if(!Number.isFinite(first)||!Number.isFinite(second)||second<first)return 'Later report'
@@ -35,7 +35,7 @@ function reviewTrail(s,bin){
   return '<section class="trail'+(s.step==='hold'?' flagged':'')+'"><small>CUP 07 · RETURN CHECKS</small><ul>'+rows.join('')+'</ul></section>'
 }
 
-export function screen(s,bin,{action,scanner,locations,position,formatDistance}){
+export function screen(s,bin,{action,scanner,locations,position,formatDistance,cloud}){
   const status={ready:'AFTER PICKUP',pending:'WAITING FOR COLLECTION',hold:'ON HOLD',missing:'ON HOLD'}
   const route=bin?'<div class="trip '+(s.step==='hold'||s.step==='missing'?'alert':'')+'"><svg><use href="#i-cup"/></svg>07 · Loop <svg><use href="#i-arrow"/></svg>'+bin.name+'</div>':''
   const pending=route+'<div class="totals"><small>'+status[s.step]+' · 0 PAID</small><p>Refund due <b>10 XLM</b></p><p>Pickup fee <b>1 XLM</b></p></div>'
@@ -74,7 +74,7 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance})
     },
     pending(){
       const title='Awaiting collection'
-      const intro='You can leave now. '+bin.name+' checks the bin at 9 AM. Your refund waits until they find the cup.'
+      const intro='You can leave now. '+bin.name+' checks the bin at 9 AM. Try the pickup or skip to day '+deadlineDays+' in this demo.'
       const other=stores[s.bin==='B'?'C':'B']
       const body=pending+reviewTrail(s,bin)+action('reportAgain','Demo · Report cup 07 at '+other.name,true)+
         '<div class="mode"><small>DEMO · SWITCH ROLE</small>'+action('collect','Next morning · Collector view →')+'</div>'+
@@ -103,6 +103,17 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance})
       const body=pending+reviewTrail(s,bin)+action('found','Cup located · Recheck codes')
       return {title,intro,body}
     },
+    recovered(){
+      const title='Deposit returned after '+deadlineDays+' days'
+      const intro='No café completed pickup in time. The guest gets the full deposit back. A late scan cannot release another payment.'
+      const body='<div class="totals deadline-refund"><small>SIMULATED · NO PICKUP SETTLED</small>'+
+        '<p>Guest refund <b>+'+s.guest+' XLM</b></p><p>Café pickup fee <b>'+s.cafe+' XLM</b></p>'+
+        '<p>Fee returned to Loop <b>+'+s.loop+' XLM</b></p></div>'+
+        '<p class="fine">Cup 07 · First reported at '+bin.name+' · Demo clock advanced to day '+deadlineDays+'.</p>'+
+        '<a class="sub" href="#pickups">Café pickups</a>'+
+        (cloud?'<a class="sub" href="#recovery">See the separate testnet example →</a>':'')
+      return {title,intro,body}
+    },
     receipt(){
       const title=s.checks?'Already returned':s.conflicts?'One deposit settled':'One return. Two payouts.'
       const intro=s.checks?'Additional payment +0. The original receipt is unchanged.':s.conflicts&&stores[s.conflictBin]?'The collector found cup 07 at '+bin.name+'. '+stores[s.conflictBin].name+' gets 0 XLM.':'The guest gets the full deposit. '+bin.name+' earns the collection fee from Loop Coffee.'
@@ -110,5 +121,10 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance})
       return {title,intro,body}
     }
   }
-  return steps[s.step]()
+  const view=steps[s.step]()
+  if(awaitingSettlement(s)){
+    view.body+='<section class="deadline"><p>Simulate '+deadlineDays+' days without a completed pickup. The guest gets 10 XLM back and Loop gets 1 XLM back.</p>'+
+      action('skipDeadline','Demo · Skip to deadline',true)+'</section>'
+  }
+  return view
 }

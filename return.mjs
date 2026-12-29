@@ -4,6 +4,10 @@ export const stores = {
   C: { name: 'Park Coffee', code: 'PARK-C', distance: 350, address: 'Outside · by the park gate', coords: [40.707, -74.009] }
 }
 export const scanWindow = 120_000
+export const deadlineDays = 14
+const deadlineWindow = deadlineDays * 24 * 60 * 60 * 1000
+export const awaitingSettlement = state => ['pending','hold','collect','missing'].includes(state.step)
+export const isClosed = state => state.step==='receipt'||state.step==='recovered'
 const labelReviewThreshold = 3
 const repeatedDropThreshold = 3
 export function fresh(rentalId='CR-007-01'){
@@ -14,7 +18,6 @@ export function distance(a,b){
   const d = Math.sin((a[0]-b[0])*r/2)**2 + Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((a[1]-b[1])*r/2)**2
   return Math.round(12742000*Math.asin(Math.min(1,Math.sqrt(d))))
 }
-// Only the collector step can change the balances. Each transition replaces one ledger snapshot.
 export function transition(state, event, now=Date.now(), simulator=createSimulation()){
   const {type,code,bin}=event
   const next=(step,patch={})=>({...state,step,...patch})
@@ -22,6 +25,12 @@ export function transition(state, event, now=Date.now(), simulator=createSimulat
     failures:state.failures+1, labelErrors:(state.labelErrors||0)+Number(label), lastErrorIsLabel:label, message
   })
   if(event.rentalId!==state.rentalId) return state
+  if(state.step==='recovered')return state
+  if(type==='skipDeadline'){
+    if(!awaitingSettlement(state)||!Number.isSafeInteger(state.droppedAt))return state
+    const recoveredAt=state.droppedAt+deadlineWindow
+    return next('recovered',{guest:10,cafe:0,loop:1,recoveredAt,message:'',lastErrorIsLabel:false})
+  }
   if(state.step==='receipt'){
     return ['verify','retry','drop'].includes(type) ? next('receipt',{checks:state.checks+1}) : state
   }

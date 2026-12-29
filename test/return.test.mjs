@@ -144,3 +144,40 @@ test('either bin must complete collection before a replay can be exported', asyn
     assert.deepEqual(testReceipt(receipt),testReceipt(retry))
   }
 })
+
+test('Only an unsettled drop can advance the demo clock and return both reserves', async () => {
+  const {testReceipt} = await import('../return.mjs')
+  const held = next(pending,'conflict',{bin:'C'})
+  for(const before of [fresh(),chosen,cup,ready,next(check,'verify',collector)])
+    assert.equal(next(before,'skipDeadline'),before)
+  for(const open of [pending,held,check,next(held,'missing'),next(check,'missing'),next(held,'resolve',collector)]){
+    assert.equal(next(open,'skipDeadline',{rentalId:'CR-007-02'}),open)
+    const refund=next(open,'skipDeadline',{},open.droppedAt+5000)
+    assert.deepEqual([refund.step,refund.guest,refund.cafe,refund.loop],['recovered',10,0,1])
+    const deadline=new Date(open.droppedAt)
+    deadline.setUTCDate(deadline.getUTCDate()+14)
+    assert.equal(refund.recoveredAt,deadline.valueOf())
+    assert.equal(refund.confirmedAt,undefined)
+    assert.throws(()=>testReceipt(refund))
+    for(const type of ['skipDeadline','collect','verify','resolve','retry','drop','found','missing','compare'])
+      assert.equal(next(refund,type,collector),refund)
+  }
+})
+
+test('The deadline screen has no collection proof, export or repeat payment controls',async()=>{
+  const {screen}=await import('../screens.mjs')
+  const {stores}=await import('../return.mjs')
+  const action=id=>'<button id="'+id+'"></button>'
+  const render=(state,cloud=false)=>screen(state,stores[state.bin],{action,scanner:()=>'',cloud}).body
+  for(const state of [pending,check,next(check,'missing'),next(pending,'conflict',{bin:'C'})])
+    assert.match(render(state),/id="skipDeadline"/)
+  const recovered=next(pending,'skipDeadline')
+  const local=render(recovered)
+  assert.doesNotMatch(local,/testnet|skipDeadline|inspect|retry|verify|recovery|SIMULATED RECEIPT/i)
+  assert.match(local,/SIMULATED · NO PICKUP SETTLED/)
+  assert.match(local,/Guest refund <b>\+10 XLM/)
+  assert.match(local,/Café pickup fee <b>0 XLM/)
+  assert.match(local,/Fee returned to Loop <b>\+1 XLM/)
+  assert.match(render(recovered,true),/href="#recovery"/)
+  assert.doesNotMatch(render(next(check,'verify',collector)),/skipDeadline/)
+})

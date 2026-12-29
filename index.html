@@ -44,7 +44,8 @@
    <li><b>Guest.</b> Choose Find a return bin → Harbor Coffee. Use the sample bin and cup codes, then Confirm drop-off. Expect a pending receipt and 0 paid.</li>
    <li><b>Collector.</b> <span class="only-cloud">Select Copy pickup link and open it on another device, or stay here. </span>Choose Next morning → Scan collected cup. Expect +10 XLM for the guest and +1 for Harbor. <span class="only-cloud">On the first device, select Refresh receipt.</span></li>
    <li><b>Repeat.</b> Scan the same cup again. Expect +0 additional payout and just one entry in Café pickups for this rental.</li>
-   <li><b>Try a copied QR code.</b> Choose New rental, then Home → Try both reports. Check the sample labels at Park before scanning the collected cup. The refund and fee stay on hold until the collector checks the cup.</li>
+   <li><b>Try a copied QR code.</b> Choose New rental, then Home → Try both reports. Check the sample labels at Park before scanning the collected cup. The refund and fee stay on hold until pickup or the deadline.</li>
+   <li><b>No café signs?</b> Start a new rental, choose Try both reports, then Demo · Skip to deadline. Expect a simulated refund of 10, zero collection fees and 1 returned to Loop.</li>
   </ol>
   <p class="only-cloud">Try Compare another return with PARK-C and CUP-07 after a Harbor drop. A collector must resolve the conflicting reports before payment. A copied label alone cannot prove delivery.</p>
   <a class="sub" href="#return">Start the test →</a>
@@ -57,6 +58,20 @@
   <p role="status" id="runStatus">Check four records and the payout amounts without a wallet. No payment is sent.</p>
   <p class="fine">Records come from Stellar’s Horizon API. The <a href="https://developers.stellar.org/docs/networks" target="_blank" rel="noreferrer">free test network ↗</a> uses test funds and periodically clears its history.</p>
   <p class="fine">Follow the <a href="https://github.com/woorichicken/cuprelay/blob/main/stellar/TESTING.md" target="_blank" rel="noreferrer">developer guide ↗</a> to check both signatures and see why the other attempts failed.</p>
+ </details>
+ <details id="recovery" class="guide only-cloud">
+  <summary>No café signs · Can I get my deposit back?</summary>
+  <p><b>Yes, after the deadline.</b> The two cafés lose the right to collect. Only the guest can claim the 10 XLM deposit. The unused 1 XLM fee goes back to Loop.</p>
+  <button class="sub" id="tryDeadline">Try the 14-day demo</button>
+  <p class="fine">Choose <b>Demo · Skip to deadline</b> to fast-forward. No funds move. If your rental is complete, choose New rental first.</p>
+  <h3>Separate Stellar testnet run</h3>
+  <p>We shortened the wait for this test. The guest signed in advance. A program waited for the ledger deadline, then sent the refund with a separate fee payer. No café signed the refund.</p>
+  <p class="fine" id="cutoff"></p>
+  <button class="action" id="verifyDeadline">Check the deadline on Stellar</button>
+  <p role="status" id="deadlineStatus">Saved example · Check the live records without a wallet.</p>
+  <ol id="deadlineSteps"></ol>
+  <p class="fine">The guest can claim after expiry even if the program goes offline. A transaction is still needed. The test program uses disposable accounts and stops after this run.</p>
+  <p class="fine">Check signatures and failure codes with <code>npm run recovery:verify</code>. Testnet history can reset.</p>
  </details>
  <section id="how" class="sec">
   <h2>How it works</h2>

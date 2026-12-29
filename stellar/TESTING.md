@@ -2,6 +2,30 @@
 
 CupRelay uses native Stellar claimable balances, payments and signer thresholds. No Soroban contract is deployed. The browser lets reviewers try a shared desk without creating keys. The independent testnet command creates and signs a new example using the same return policy and amounts.
 
+## Check a deadline refund
+
+On a fresh rental at https://cuprelay.solhun.com/#recovery choose **Try the 14-day demo → Demo · Skip to deadline**. This simulates 14 days immediately. The shared room expires after 24 hours of inactivity. **Check the deadline on Stellar** reads six groups of operations from a separate test. The commands below check all ten transactions, including signatures and exact rejection codes. Run them after the installation step below.
+
+```sh
+npm run recovery:verify
+npm run recovery:verify -- --offline
+```
+
+The first command reads the public testnet records. The second checks [saved envelopes and results](recovery-recorded.json) against [published references](recovery-proof.mjs) locally. Saved results cannot establish ledger inclusion after a reset. Neither command creates accounts or sends a transaction.
+
+| Check | Expected result |
+| --- | --- |
+| Funding | Two rentals. Each reserves 10 test XLM from the guest and 1 from Loop. Either café can claim before the cutoff with Loop’s approval. |
+| Pickup before expiry | Harbor claims both balances and pays the guest 10 and the collector 1 in the same transaction. A later guest claim fails. |
+| No pickup | The guest’s early claim fails. At or after the cutoff Park cannot claim the unspent deposit even with Loop’s signature. |
+| Recovery | Only the guest can claim the deposit. A separate account pays the transaction fee. Loop claims the unused 1 independently. The guest cannot claim twice. |
+
+The test sets an absolute cutoff 100 seconds after an observed ledger close. Funding landed 90 seconds before that cutoff. The [runner](recovery.mjs) signs a guest claim before expiry, waits for ledger time, tests the late café claim, then submits the prepared transaction. The relay has a 600-second submission window. The ledger changes eligibility at the cutoff. A transaction must still be sent. If the relay stops, a guest who retains their key can submit a fresh claim. This one-off experiment discards its keys and has no persistent refund service.
+
+**Optional new experiment only.** `npm run recovery:run` creates disposable test accounts, uses free test XLM and sends transactions including deliberate failures. Allow several minutes and keep the process running. It saves public references in a new `recovery-*.testnet.json` file. Pass that file to `npm run recovery:verify -- <file>` for another read-only check. See the existing testnet setup below for prerequisites. Do not provide a wallet or a secret.
+
+Timing alone cannot establish that a cup was returned. A guest could keep the cup and still recover the deposit. The 14-day example assumes the lender accepts that loss. A pilot needs a loss policy, independent keys and reliable submission. The two earlier pickup runs use a single untimed balance each.
+
 ## Environment and references
 
 The Full Orbit Resources page lists Protocol 30 and JavaScript SDK 17.4.0 with Node 22.12+. Use Node 22.13+ for this repository because the local desk also uses built-in SQLite. Rust and the Stellar CLI are not needed for this JavaScript path.

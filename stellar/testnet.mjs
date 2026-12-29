@@ -51,6 +51,14 @@ async function poll(path) {
   throw Error('Testnet record missing or not indexed yet. No transaction was retried.')
 }
 
+export async function fundTestAccount(loop) {
+  const funded = await request(friendbot+'?addr='+address(loop))
+  if (funded.status !== 200) throw Error('Friendbot unavailable, HTTP '+funded.status)
+  await poll('/accounts/'+address(loop))
+}
+
+export { read, networkInfo }
+
 export function authorizeReturn(bin = 'B', rentalId = exampleRental) {
   let state = fresh(rentalId)
   const send = (type, fields = {}) => {
@@ -69,16 +77,27 @@ export function authorizeReturn(bin = 'B', rentalId = exampleRental) {
   return state
 }
 
-// A 400 tx_failed is expected for two deliberate negative examples. We only
-// count them if Horizon subsequently returns the failed transaction by hash.
-async function submit(label, signer, ops, extra, expected, proof) {
+export async function prepare(signer, ops, extra, proof, window) {
   const account = await read('/accounts/' + address(signer))
   const builder = new TransactionBuilder(new Account(account.account_id, account.sequence), {
     networkPassphrase:network, fee:'1000'
-  }).addMemo(Memo.text(proof.memo ?? proof.rentalId)).setTimeout(180)
+  }).addMemo(Memo.text(proof.memo ?? proof.rentalId))
+  if (window) builder.setTimebounds(window.minTime, window.maxTime)
+  else builder.setTimeout(180)
   for (const op of ops) builder.addOperation(op)
   const tx = builder.build()
   tx.sign(signer,...extra)
+  return tx
+}
+
+export async function submit(label, signer, ops, extra, expected, proof) {
+  const tx = await prepare(signer,ops,extra,proof)
+  return broadcast(label,tx,expected,proof)
+}
+
+// A rejected claim counts only when Horizon returns a failed transaction by hash.
+export async function broadcast(label,tx,expected,proof) {
+  assert.equal(tx.networkPassphrase,network)
   const hash = Buffer.from(tx.hash()).toString('hex')
   console.log('Testnet',label,hash)
   const {status,body} = await request(horizon+'/transactions',{
@@ -114,9 +133,7 @@ export async function run(input) {
   }
   const [winner, recipient, other, alternate] = usePark ? [c,park,b,harbor] : [b,harbor,c,park]
   console.log('Return',memo ?? rentalId,'to',stores[receipt.bin].name)
-  const funded = await request(friendbot+'?addr='+address(loop))
-  if (funded.status !== 200) throw Error('Friendbot unavailable, HTTP '+funded.status)
-  await poll('/accounts/'+address(loop))
+  await fundTestAccount(loop)
   await submit('accounts',loop,[guest,b,c,harbor,park].map(k =>
     Operation.createAccount({destination:address(k),startingBalance:'40'})),[],null,proof)
   await submit('approval',loop,[b,c].map(k => Operation.setOptions({

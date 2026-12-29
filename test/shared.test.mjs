@@ -104,3 +104,42 @@ test('two cafés report cup 07, a missing cup stays held and only Park settles o
   const {state:s} = await send()
   assert.deepEqual([s.step,s.bin,s.guest,s.cafe,s.checks],['receipt','C',10,1,1])
 })
+
+test('Deadline refund wins once, stays in its own room and survives a new rental',async t=>{
+  const {send,rooms}=fixture()
+  const rentalId='CR-007-01'
+  await drop(send)
+  await send({rentalId,type:'conflict',bin:'C'})
+  await send({rentalId,type:'missing'})
+  const skip={type:'skipDeadline',rentalId}
+  const [a,b]=await Promise.all([send(skip),send(skip)])
+  assert.deepEqual(a,b)
+  assert.deepEqual([a.state.step,a.state.guest,a.state.cafe,a.state.loop],['recovered',10,0,1])
+  const late={type:'verify',rentalId,role:'collector',code:'CUP-07',bin:'B',xdr:buildSettlement({rentalId}).xdr}
+  assert.deepEqual(await send(late),a)
+  const desk=rooms.get('a'.repeat(32)).desk
+  const network=t.mock.method(globalThis,'fetch',()=>{throw Error('Unexpected request')})
+  assert.equal((await desk.fetch(new Request('https://example.test/api/testnet'))).status,409)
+  assert.equal(network.mock.callCount(),0)
+  assert.equal((await send(undefined,'b'.repeat(32))).state.step,'find')
+  const fresh=await send({type:'reset',rentalId})
+  assert.deepEqual(fresh.history,[a.state])
+  assert.deepEqual(await send(skip),fresh)
+  assert.deepEqual(await send(late),fresh)
+})
+
+test('Collection and deadline requests share one terminal outcome, whichever arrives first',async()=>{
+  const rentalId='CR-007-01'
+  const skip={type:'skipDeadline',rentalId}
+  const verify={type:'verify',rentalId,role:'collector',code:'CUP-07',bin:'B',xdr:buildSettlement({rentalId}).xdr}
+  for (const events of [[skip,verify],[verify,skip]]) {
+    const {send}=fixture()
+    await drop(send)
+    await send({type:'collect',rentalId})
+    const [first,last]=await Promise.all(events.map(event=>send(event)))
+    assert.deepEqual(first,last)
+    const {step,guest,cafe,loop}=first.state
+    assert.deepEqual([step,guest,cafe,loop],events[0]===skip?['recovered',10,0,1]:['receipt',10,1,undefined])
+    assert.deepEqual(await send(),first)
+  }
+})

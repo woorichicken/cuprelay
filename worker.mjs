@@ -1,4 +1,4 @@
-import { verifyRun } from './stellar/check-run.mjs'
+import { verifyRun, verifyDeadline } from './stellar/check-run.mjs'
 import { feedbackRoute, feedbackStorage } from './feedback-api.mjs'
 import { advance, validEvent } from './events.mjs'
 import { fresh } from './return.mjs'
@@ -85,6 +85,10 @@ export class ReturnDesk {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url)
+    if (url.pathname === '/api/recovery' && req.method === 'GET' && !url.search) {
+      try { return json(await verifyDeadline()) }
+      catch { return json({error:'Deadline records unavailable.'},503) }
+    }
     if (url.pathname === '/api/proof' && req.method === 'GET') {
       if (url.search && url.search !== '?bin=C') return json({ error: 'Unknown test run.' },400)
       try { return json(await verifyRun(undefined, url.search ? 'C' : 'B')) }

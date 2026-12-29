@@ -225,6 +225,16 @@ html:not([data-shared-desk]) .only-cloud{display:none}
 }
 
 .held-totals{padding:12px 18px}
+.deadline{display:flex;align-items:center;gap:var(--space-3);border-top:1px solid var(--color-line);margin-top:var(--space-4);padding-top:var(--space-3)}
+.deadline p{font-size:var(--text-subhead);color:var(--color-ink-2)}
+.deadline button{min-height:var(--size-hit);flex:none}
+.deadline-refund{background:var(--brand-fill)}
+.tools a[href="#recovery"]{height:auto;white-space:normal;text-align:center}
+@media(max-width:540px){
+ .deadline{display:block}
+ .deadline button{width:100%;margin-top:var(--space-2)}
+ .deadline-refund p b{flex-shrink:0}
+}
 .held-totals p{margin-top:4px;font-size:15px}
 @media(max-width:700px){
  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
@@ -247,11 +257,12 @@ html:not([data-shared-desk]) .only-cloud{display:none}
  .tools .pair{flex-direction:row;gap:var(--space-2)}
  .tools .pair #retry{flex:2}
 }
-#testnet{scroll-margin:20px}
-#testnet summary{color:var(--brand)}
-#testnet li a{display:block;width:fit-content;font-size:14px;text-decoration:underline}
-#testnet button{margin:18px 0 8px;min-height:44px}
-#runStatus{font-size:14px}
+#testnet,#recovery{scroll-margin:20px;overflow-wrap:anywhere}
+#testnet summary,#recovery summary{color:var(--brand)}
+#testnet li a,#recovery li a{display:block;width:fit-content;font-size:14px;text-decoration:underline}
+#testnet button,#verifyDeadline{margin:18px 0 8px;min-height:44px}
+#verifyDeadline{white-space:normal;height:auto;padding-block:var(--space-2)}
+#runStatus,#deadlineStatus{font-size:14px}
 
 .handoff .result-link,.handoff pre{overflow-wrap:anywhere;word-break:break-word}
 .handoff .result-link a{text-decoration:underline}
@@ -275,11 +286,13 @@ html:not([data-shared-desk]) .only-cloud{display:none}
 #testnet .proof-choices button[aria-pressed=true]{background:var(--color-surface);color:var(--brand);box-shadow:0 1px 4px var(--color-line)}
 #testnet .proof-choices button[aria-pressed=false]:hover{background:var(--color-fill-hover)}
 #testnet #verifyRun{margin:var(--space-3) 0 0}
-#verifyRun:disabled{cursor:progress;opacity:.7}
-#runStatus{margin-top:var(--space-2)}
-#runStatus[data-state=verified]{color:var(--color-success)}
-#runStatus[data-state=unavailable]{color:var(--color-danger)}
+#verifyRun:disabled,#verifyDeadline:disabled{cursor:progress;opacity:.7}
+#runStatus,#deadlineStatus{margin-top:var(--space-2)}
+#runStatus[data-state=verified],#deadlineStatus[data-state=verified]{color:var(--color-success)}
+#runStatus[data-state=unavailable],#deadlineStatus[data-state=unavailable]{color:var(--color-danger)}
 .proof-label{border-top:1px solid var(--color-line);padding-top:var(--space-3);font-size:var(--text-subhead);font-weight:var(--weight-medium)}
-#testnetSteps{margin-top:var(--space-2)}
+#testnetSteps,#deadlineSteps{margin-top:var(--space-2)}
 #testnet .proof-details{font-size:var(--text-subhead);margin-top:var(--space-2)}
 .proof-details code{display:block;overflow-wrap:anywhere;margin-top:var(--space-1)}
+#recovery h3{margin-top:18px}
+#recovery p,#deadlineSteps{margin:10px 0}

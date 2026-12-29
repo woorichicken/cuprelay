@@ -2,18 +2,20 @@ import { transition } from './return.mjs'
 
 const eventTypes = new Set([
   'choose', 'back', 'scan', 'drop', 'compare', 'conflict', 'collect', 'resolve',
-  'missing', 'found', 'verify', 'retry', 'reset'
+  'missing', 'found', 'verify', 'retry', 'reset', 'skipDeadline'
 ])
 
 export function validEvent(event) {
   return eventTypes.has(event?.type) &&
     typeof event.rentalId === 'string' && /^CR-007-\d{2,12}$/.test(event.rentalId) &&
+    (event.type !== 'skipDeadline' || Object.keys(event).every(key => key === 'type' || key === 'rentalId')) &&
     ['bin', 'role', 'code', 'xdr'].every(key => event[key] == null || typeof event[key] === 'string') &&
     (event.rejectRole == null || ['guest', 'B', 'C'].includes(event.rejectRole))
 }
 
 export function advance(state, event) {
   const { type, role, code, bin, xdr, rejectRole } = event
+  if (event.rentalId !== state.rentalId) return state
   if (['verify', 'resolve'].includes(type) && role !== 'collector') return state
   if (rejectRole != null && rejectRole !== 'guest' && rejectRole !== state.bin) return state
   return transition(state, { type, role, code, bin, xdr, rejectRole, rentalId: state.rentalId })

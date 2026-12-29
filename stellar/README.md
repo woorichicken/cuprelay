@@ -6,6 +6,10 @@
 2. After physical collection, either Harbor (B) or Park (C) could claim that entire balance. Each proposed settlement starts with the same balance ID. The next two operations pay 10 XLM to the guest and 1 XLM to the selected café. Each collection account is distinct from its café's payment destination.
 3. In these transactions, a failed payment would roll back the claim and both credits. A successful claim would consume the balance, so the other transaction could no longer claim it. The local tests model this outcome without executing a ledger.
 
+## When nobody signs
+
+The original 11 XLM example below has no expiry. The separate [deadline experiment](TESTING.md) creates two balances per rental, so the guest can recover only the deposit and Loop can recover only the pickup fee after the deadline. The original unsigned draft does not gain a timeout. The demo records a deadline refund without presenting the original draft as evidence.
+
 ## Run offline
 
 Use Node.js 22 or later from this directory. The core tests require no packages, account, server or credentials.
@@ -90,4 +94,4 @@ A bare claimable balance lets an authorized account spend the full amount. Our l
 
 The separate testnet script configures both claimant accounts with a threshold of two. The optional offline SDK check builds two unsigned SetOptions examples for dedicated, otherwise empty claimant configurations. For each example the collector’s master weight is 1, Loop has weight 1 and all three thresholds are 2. Only those two signers are assumed. This policy must already be verified on both accounts before any deposit. The settings are independent format examples, not a chain of executable transactions. The test checks the weights and rejects a draft changing only the fee destination. The in-app wrong-café control instead supplies the other café’s complete settlement for the same rental.
 
-For a real handoff the collector would first confirm the physical cup and sign. Loop would recheck confirmed funding, unique rental, account configuration, claim ID, exact asset, amounts, destinations and every operation before co-signing. A changed request would wait for review. Either party can delay a refund by withholding approval. A live pilot would need a timeout and recovery policy, a fresh sequence after setup, key management, and an independently verified ledger result.
+For a real handoff the collector would first confirm the physical cup and sign. Loop would recheck confirmed funding, unique rental, account configuration, claim ID, exact asset, amounts, destinations and every operation before co-signing. A changed request would wait for review. In the original design either party can delay a refund by withholding approval. A live pilot would need a timeout and recovery policy, a fresh sequence after setup, key management, and an independently verified ledger result.

@@ -1,5 +1,5 @@
 import { screen } from './screens.mjs'
-import { stores, transition, fresh, distance } from './return.mjs'
+import { stores, transition, fresh, distance, isClosed, awaitingSettlement } from './return.mjs'
 const $=id=>document.getElementById(id)
 import { createSimulation } from './stellar/settlement.mjs'
 const simulator=createSimulation()
@@ -10,7 +10,8 @@ const read=()=>{
   try{
     const data=JSON.parse(localStorage.getItem(key))
     if(data && /^CR-007-[0-9]{2,12}$/.test(data.rentalId) &&
-       ['find','bin','cup','ready','pending','hold','collect','missing','receipt'].includes(data.step) &&
+       (['find','bin','cup','ready'].includes(data.step)||awaitingSettlement(data)||isClosed(data)) &&
+       (data.step!=='recovered'||(data.guest===10&&data.cafe===0&&data.loop===1)) &&
        (data.step==='find'||Object.hasOwn(stores,data.bin)) &&
        [data.guest,data.cafe,data.failures,data.checks,data.conflicts].every(Number.isSafeInteger) &&
        (data.step!=='hold'||['labels','repeats'].includes(data.holdReason)||Object.hasOwn(stores,data.conflictBin)))return data
@@ -95,7 +96,7 @@ async function tryBothReports(record,stale){
   if(step==='hold')return record
   if(step==='pending')return {...record,note:'This cup already has a report. Add the other café’s report below.'}
   if(step!=='find'||failures){
-    const note=step==='receipt'?'This rental is complete. Choose New rental, then Home → Try both reports.':'This rental is in progress. Continue below or choose New rental to start over.'
+    const note=isClosed(record.state)?'This rental is complete. Choose New rental, then Home → Try both reports.':'This rental is in progress. Continue below or choose New rental to start over.'
     return {...record,note}
   }
   const sequence=[
@@ -165,10 +166,12 @@ async function refresh(event,quiet=false,twoReports=false){
     if(!stale())$(page).removeAttribute('data-loading')
   }
 }
-function route({twoReports=false}={}){
+async function route({twoReports=false,deadline=false}={}){
   if(cloud&&pickupLink.test(location.hash)){location.reload();return}
-  if(location.hash==='#guide')$('guide').open=true
-  if(cloud&&location.hash==='#testnet')$('testnet').open=true
+  const section=location.hash.slice(1)
+  const canOpen=section==='guide'||(cloud&&['testnet','recovery'].includes(section))
+  const details=canOpen?$(section):null
+  if(details)details.open=true
   stopCamera()
   const page=pageId()
   document.querySelectorAll('main').forEach(el=>el.hidden=el.id!==page)
@@ -181,10 +184,15 @@ function route({twoReports=false}={}){
   if(['desk','records'].includes(page)){
     $(page).removeAttribute('data-loading')
     $(page).innerHTML='<p role="status" class="loading-return">Loading the return…</p>'
-    refresh(null,false,twoReports)
+    window.scrollTo(0,0)
+    await refresh(null,false,twoReports)
+    if(deadline && pageId()==='desk' && $('skipDeadline')){
+      $('skipDeadline').focus({preventScroll:true})
+      $('skipDeadline').scrollIntoView({block:'center'})
+    }
+    return
   }
-  if(cloud&&location.hash==='#testnet')$('testnet').scrollIntoView()
-  else if(location.hash==='#guide')$('guide').scrollIntoView()
+  if(details)details.scrollIntoView()
   else window.scrollTo(0,0)
 }
 function change(event){
@@ -194,16 +202,20 @@ function showRecords(){
   const entries=[state,...past]
   const counted=entries.filter(s=>s.step==='receipt')
   const review=[state].filter(s=>['missing','hold'].includes(s.step))
-  const statuses={pending:'Awaiting pickup',collect:'Being checked',missing:'Missing cup',hold:'Conflicting bins',receipt:'Collected'}
+  const recovered=entries.filter(s=>s.step==='recovered').length
+  const statuses={pending:'Awaiting pickup',collect:'Being checked',missing:'Missing cup',hold:'Conflicting bins',receipt:'Collected',recovered:'Deadline refund'}
   $('records').innerHTML='<header class="page-head"><h1>Café pickups</h1><a href="#return" class="action">Open return</a></header>'+
     '<p class="lead">'+storageLabel()+' · Current rental and up to 30 past examples. Archived rentals are read-only.</p>'+
-    '<div class="totals"><small>SIMULATED · NO FUNDS MOVED</small><p>Collected <b>'+counted.length+'</b></p><p>On hold <b>'+review.length+'</b></p><p>Pickup fees <b>'+counted.reduce((n,s)=>n+s.cafe,0)+' XLM</b></p></div>'+
+    '<div class="totals"><small>SIMULATED · NO FUNDS MOVED</small><p>Collected <b>'+counted.length+'</b></p><p>On hold <b>'+review.length+'</b></p>'+
+    (recovered?'<p>Deadline refunds <b>'+recovered+'</b></p>':'')+
+    '<p>Pickup fees <b>'+counted.reduce((n,s)=>n+s.cafe,0)+' XLM</b></p></div>'+
     '<section class="sec"><h2>Cup 07 · Newest first</h2>'+entries.map((s,i)=>{
       const held=s.holdReason==='labels'?'Check labels':s.holdReason==='repeats'?'Repeated returns':'Conflicting bins'
       const progress=s.step==='hold'?held:statuses[s.step]||'Not dropped off'
-      const label=i&&s.step!=='receipt'?'Archived · No payout':progress
+      const label=i&&!isClosed(s)?'Archived · No payout':progress
       const count=(n,name)=>n?n+' '+name+(n===1?'':'s'):''
       const notes=[count(s.checks,'repeat scan'), count(s.repeats,'repeat report'), count(s.conflicts,'bin conflict'), count(s.failures,'failed check'),s.reviewed?'Cup reviewed':''].filter(Boolean)
+      if(s.step==='recovered')notes.unshift('No pickup settled · Loop +1 XLM')
       return '<'+(i?'div':'a href="#return"')+' class="row"><span class="tile '+(s.step==='receipt'?'green':review.includes(s)?'warm':'pin')+'"><svg><use href="#i-'+(s.step==='receipt'?'fee':review.includes(s)?'bin':'tray')+'"/></svg></span><span><b>'+s.rentalId+' · '+label+(i?'':' →')+'</b><em>'+(stores[s.bin]?.name||'No bin selected')+' · Guest +'+s.guest+' · Café +'+s.cafe+' XLM</em>'+(notes.length?'<em>'+notes.join(' · ')+'</em>':'')+'</span></'+(i?'div':'a')+'>'
     }).join('')+'</section><a href="#fees" class="sub">Check pickup costs</a>'
 }
@@ -300,9 +312,10 @@ function scanner(isBin,isCollector){
 }
 function render(note=''){
   const s=state, bin=stores[s.bin], other=s.bin==='B'?'C':'B'
-  const {title,intro,body}=screen(s,bin,{action,scanner,locations,position,formatDistance})
-  const phase={find:1,bin:2,cup:2,ready:2,pending:3,hold:3,missing:3,collect:3,receipt:4}[s.step]
-  desk.innerHTML='<section class="panel"><div class="top"><small>CUP 07　 /　 '+s.rentalId+'</small><button id="reset">New rental</button></div><div class="phases" aria-label="Step '+phase+' of 4">'+['Find','Drop','Collect','Receipt'].map((v,i)=>'<span class="'+(i+1===phase?'current':i+1<phase?'done':'')+'">'+v+'</span>').join('')+'</div><h2 tabindex="-1">'+title+'</h2><p>'+intro+'</p><p role="status" id="hint"></p>'+(s.lastErrorIsLabel&&s.labelErrors>=3&&s.message?'<p>Repeated mismatches. Check both labels before continuing.</p>':'')+'<div class="tools">'+body+'</div></section><p class="fine">'+storageLabel()+(s.step==='receipt'?'':' · Fictional cafés · No funds moved')+'</p>'
+  const {title,intro,body}=screen(s,bin,{action,scanner,locations,position,formatDistance,cloud})
+  const phases=s.step==='recovered'?['Find','Drop','Refund']:['Find','Drop','Collect','Receipt']
+  const phase={find:1,bin:2,cup:2,ready:2,pending:3,hold:3,missing:3,collect:3,receipt:4,recovered:3}[s.step]
+  desk.innerHTML='<section class="panel"><div class="top"><small>CUP 07　 /　 '+s.rentalId+'</small><button id="reset">New rental</button></div><div class="phases" aria-label="Step '+phase+' of '+phases.length+'">'+phases.map((v,i)=>'<span class="'+(i+1===phase?'current':i+1<phase?'done':'')+'">'+v+'</span>').join('')+'</div><h2 tabindex="-1">'+title+'</h2><p>'+intro+'</p><p role="status" id="hint"></p>'+(s.lastErrorIsLabel&&s.labelErrors>=3&&s.message?'<p>Repeated mismatches. Check both labels before continuing.</p>':'')+'<div class="tools">'+body+'</div></section><p class="fine">'+storageLabel()+(s.step==='receipt'?'':' · Fictional cafés · No funds moved')+'</p>'
   $('hint').textContent=s.message||note
   desk.querySelector('.phases .current').setAttribute('aria-current','step')
   const heading=desk.querySelector('h2')
@@ -312,7 +325,7 @@ function render(note=''){
   bindScreen(s,bin,other)
 }
 function attachSharedControls(s){
-  if(['pending','hold','collect','missing'].includes(s.step)){
+  if(awaitingSettlement(s)){
     const bar=document.createElement('section')
     bar.className='handoff'
     bar.innerHTML='<p>Try two devices. Anyone with the link can act as either role and see this demo’s history.</p>'+
@@ -380,9 +393,9 @@ function normalizeCup(value){
 }
 function bindScreen(s,bin,other){
   for(const bin of Object.keys(stores))for(const prefix of ['choose','pin'])bind(prefix+bin,()=>change({type:'choose',bin}))
-  for(const type of ['drop','back','collect','retry','missing','found'])bind(type,()=>change({type}))
+  for(const type of ['drop','back','collect','retry','missing','found','skipDeadline'])bind(type,()=>change({type}))
   bind('reset',()=>{
-    if(['pending','collect','hold','missing'].includes(s.step)&&
+    if(awaitingSettlement(s)&&
        !window.confirm('Archive this unpaid return? You will no longer be able to collect it, and the pickup link will close.'))return
     change({type:'reset'})
   })
@@ -437,9 +450,9 @@ function bindScreen(s,bin,other){
 }
 document.querySelectorAll('.rail a.tab').forEach((el,i)=>el.dataset.name=['Home','Return','Pickups','Costs','Labels'][i])
 for(const id of ['start','bottomStart'])bind(id,()=>{location.hash='return'})
-bind('twoReports',()=>{
+for(const id of ['twoReports','tryDeadline'])bind(id,()=>{
   history.pushState(null,'','#return')
-  route({twoReports:true})
+  route({twoReports:true,deadline:id==='tryDeadline'})
 })
 window.addEventListener('hashchange',route)
 window.addEventListener('pagehide',stopCamera)

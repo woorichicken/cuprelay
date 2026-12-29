@@ -217,3 +217,54 @@ test('PORT=0 isolates sessions, rejects foreign origins and malformed input, pre
   assert.equal(video.status, 206)
   assert.equal((await video.arrayBuffer()).byteLength, 8)
 })
+
+test('Previously saved receipts and pending drops survive the SQLite deadline upgrade',t=>{
+  const file=temporaryFile(t)
+  const old=new DatabaseSync(file)
+  old.exec(`CREATE TABLE rentals (
+    number INTEGER PRIMARY KEY, snapshot TEXT NOT NULL, closed_balance TEXT UNIQUE,
+    CHECK ((closed_balance IS NOT NULL) = (json_extract(snapshot, '$.step') = 'receipt'))
+  )`)
+  const save=old.prepare('INSERT INTO rentals VALUES (?, ?, ?)')
+  const receipt={...fresh(),step:'receipt',bin:'B',guest:10,cafe:1,confirmedAt:120}
+  const second='CR-007-02'
+  const pending={...fresh(second),step:'pending',bin:'C',droppedAt:200}
+  const balance=rentalId=>buildSettlement({rentalId}).balanceId
+  save.run(1,JSON.stringify(receipt),balance(first))
+  save.run(2,JSON.stringify(pending),null)
+  old.close()
+  const ledger=openLedger(file)
+  const skip={type:'skipDeadline',rentalId:second}
+  assert.deepEqual(ledger.desk(),{state:pending,history:[receipt]})
+  for(const extra of [{now:42},{deadline:1},{guest:25},{bin:'C'}])
+    assert.throws(()=>ledger.post({...skip,...extra}),/Invalid desk event/)
+  const recovered=ledger.post(skip)
+  assert.deepEqual(recovered.history,[receipt])
+  assert.deepEqual([recovered.state.step,recovered.state.guest,recovered.state.cafe,recovered.state.loop],['recovered',10,0,1])
+  ledger.close()
+  const reopened=openLedger(file)
+  t.after(reopened.close)
+  assert.deepEqual(reopened.post(skip),recovered)
+  assert.deepEqual(reopened.post(verify(second,'C')),recovered)
+  const next=reopened.post({type:'reset',rentalId:second})
+  assert.deepEqual(next.history,[recovered.state,receipt])
+  assert.deepEqual(reopened.post(skip),next)
+  const db=new DatabaseSync(file)
+  t.after(()=>db.close())
+  const ids=db.prepare('SELECT closed_balance FROM rentals ORDER BY number').all()
+  assert.deepEqual(ids.map(row=>row.closed_balance),[balance(first),balance(second),null])
+})
+
+test('Two SQLite writers racing pickup and deadline can close the same balance only once',async t=>{
+  const file=temporaryFile(t)
+  const a=await server(t,file)
+  const b=await server(t,file)
+  for(const step of pickup(first,'C'))await a.request(step)
+  const skip={type:'skipDeadline',rentalId:first}
+  const [paid,refund]=await Promise.all([a.request(verify(first,'C')),b.request(skip)])
+  assert.deepEqual(paid,refund)
+  const {step,guest,cafe,loop}=paid.state
+  assert.deepEqual([step,guest,cafe,loop],step==='receipt'?['receipt',10,1,undefined]:['recovered',10,0,1])
+  assert.deepEqual(await a.request(skip),paid)
+  assert.deepEqual(await b.request(),paid)
+})

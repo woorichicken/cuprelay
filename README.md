@@ -2,11 +2,15 @@
 
 **A QR code can be copied. Can the same cup deposit be refunded twice?**
 
-CupRelay lets partner cafés share a single deposit per return. A guest leaves a reusable cup at either outdoor bin after hours. If both bins report the same cup, the desk pauses both payments until a collector checks the physical cup. On Stellar testnet, either partner can settle the return with the lender’s signature. Once one does, even a fully signed second claim on that balance fails.
+CupRelay lets partner cafés share a single deposit per return. A guest leaves a reusable cup at either outdoor bin after hours. If both bins report the same cup, the desk pauses both payments until a collector checks the physical cup or the demo reaches its deadline. On Stellar testnet, either partner can settle the return with the lender’s signature. Once one does, even a fully signed second claim on that balance fails.
 
 **Try the shared return desk at https://cuprelay.solhun.com/ or verify the Stellar testnet run at https://cuprelay.solhun.com/#testnet.** The browser simulates the handoff. A separate developer run signed and settled the same payment split on Stellar testnet using free test XLM. It uses native Stellar operations and no deployed contract.
 
 Choose **Try both reports → Demo · Found cup 07 in this bin → Scan collected cup · sample**. The desk records Park first and Harbor second, holds both payments, then credits the guest 10 XLM and Park 1 after the simulated pickup. Harbor gets zero. Scan again to check that the total stays at 11. On the Stellar panel, select each café in turn and choose **Verify on Stellar**. The two recorded experiments use separate deposits. Within each experiment both cafés claim the same balance.
+
+**What if nobody picks up the cup?** Open https://cuprelay.solhun.com/#recovery and choose **Try the 14-day demo → Demo · Skip to deadline** on a fresh rental. The guest gets 10 XLM back, the collector gets zero and Loop recovers its unused 1 XLM. The 14 days are an example policy. The button advances a simulated clock.
+
+In a separate **timed testnet run**, we reserved the deposit and pickup fee separately. At the cutoff both cafés lost the right to claim them. A program sent the guest’s pre-signed claim, paying the network fee from another account. Choose **Check the deadline on Stellar** or run `npm run recovery:verify` after installing dependencies. The [test guide](stellar/TESTING.md) explains all ten transactions, including a second rental settled before the cutoff. The demonstration program ran once. It does not monitor the hosted desk.
 
 [85-second captioned demo](demo.mp4) · [English transcript](demo.vtt) · [Stellar walkthrough](stellar/README.md) · [Local ledger](docs/ledger.md)
 
@@ -18,7 +22,7 @@ Choose **Try both reports → Demo · Found cup 07 in this bin → Scan collecte
 
 The collecting café is unknown at checkout. Locking a separate refund for each possible collector would require funding the same return twice. CupRelay instead gives both collectors a claim on one deposit. Stellar enforces one use of that balance. Loop must still check the destination and amounts before signing. A copied QR cannot tell Loop who has the physical cup.
 
-Why lock the money first? A database can select a winner and one payment transaction can split a refund. That still leaves the partner dependent on Loop having the money at pickup. With a funded claimable balance, both partners can inspect the reserved funds and Loop cannot spend them elsewhere. It can still refuse to sign. Funding another balance would create another claim, so the lending desk must enforce one deposit per rental.
+Why lock the money first? A database can select a winner and one payment transaction can split a refund. That still leaves the partner dependent on Loop having the money at pickup. With a funded claimable balance, both partners can inspect the reserved funds and Loop cannot spend them elsewhere. In the original single-balance runs it can still refuse to sign indefinitely. The timed run above uses new balances with a fallback from the start. Funding another balance would create another claim, so the lending desk must enforce one deposit per rental.
 
 
 This run used **Protocol 30**, Node 22.24 and **@stellar/stellar-sdk 17.4.0**. Start with Node 22.13 or later. From the repository root, verify the published transaction hashes without a wallet.
@@ -108,7 +112,7 @@ XLM is Stellar’s native asset. The demo amounts and businesses are fictional. 
 
 ### Try the exception paths
 
-- Choose **New rental** and **Park Coffee**. After the drop, open **Demo controls → Test a second bin claim**. The refund stays on hold until the simulated collector resolves the conflict.
+- Choose **New rental** and **Park Coffee**. After the drop, open **Demo controls → Test a second bin claim**. Resolve the conflict or simulate the deadline to end the hold.
 - During pickup, report a missing cup. Locate it and recheck both labels. Try **Demo controls → Try paying the other café** or **Test a failed café payment**. Both balances stay unchanged. Retry with the expected cup and bin.
 - Search by name or allow local distance sorting. The map is illustrative. A distance warning does not authorize or deny a refund.
 - To try physical labels, open **Print QR labels** in the running app. A compatible browser can scan them after camera permission. You can also enter `HARBOR-B` or `PARK-C`, then `CUP-07` within two minutes. A copied code cannot prove physical delivery.
@@ -129,7 +133,7 @@ In the testnet run the funding transaction put 11 XLM into a single claimable ba
 
 The failed fee payment rolled back the claim and both payments. A successful claim consumed the balance. The memo alone cannot enforce one funded balance per rental. A bare claimant can change the distribution. The testnet accounts require both the collector and Loop to approve a payout. Two colluding signers could still agree to a different split.
 
-The local SQLite server compares drafts and saves a unique completed balance ID with the simulated receipt. The hosted desk serializes updates and accepts only one completion per rental. The unsigned browser examples have synthetic IDs and expired time windows. **Do not sign or submit these fixtures.** A production deployment would require verified funding, authenticated parties, current network parameters, reconciliation and a recovery policy if either signer withholds approval.
+The local SQLite server compares drafts and saves a unique completed balance ID with the simulated receipt. The hosted desk serializes updates and accepts only one completion per rental. The unsigned browser examples have synthetic IDs and expired time windows. **Do not sign or submit these fixtures.** A production deployment would require verified funding, authenticated parties, current network parameters, reconciliation and a reliable refund service and a policy for missing cups. The timed fallback can refund a guest who never returned a cup. A ledger clock cannot verify physical custody.
 
 ## Run the tests
 

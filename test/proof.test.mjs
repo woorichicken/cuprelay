@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { verifyRun } from '../stellar/check-run.mjs'
+import { verifyRun, verifyDeadline } from '../stellar/check-run.mjs'
 import proof, { parkProof } from '../stellar/proof.mjs'
+
+import timed from '../stellar/recovery-proof.mjs'
 
 function fixture(proofOverride = proof) {
   const sample = proofOverride
@@ -114,3 +116,54 @@ for (const [bin, sample] of [['B', proof], ['C', parkProof]]) {
     }, bin), /Testnet unavailable/)
   })
 }
+
+
+function deadlineFixture() {
+  const {balanceIds,deadline,transactions} = timed
+  const records = {}
+  const reserve = (source_account,amount) => ({
+    type:'create_claimable_balance',asset:'native',amount,source_account,
+    claimants:['b','c',source_account].map((destination,i)=>{
+      const before = {abs_before_epoch:String(deadline)}
+      return {destination,predicate:i===2?{not:before}:before}
+    })
+  })
+  const pair = [reserve('guest','10.0000000'),reserve('loop','1.0000000')]
+  const claim = (claimant,index=2) => [{type:'claim_claimable_balance',claimant,balance_id:balanceIds[index]}]
+  const input = {
+    funding:[...pair,...pair],early:claim('guest'),late:claim('c'),refund:claim('guest'),
+    returnFee:claim('loop',3),duplicate:claim('guest')
+  }
+  const rows = {}
+  for(const [label,ops] of Object.entries(input)){
+    const {hash,success} = transactions[label]
+    const time = deadline - Number(label==='funding'||label==='early')
+    rows[label] = ops.map(op=>({...op,created_at:new Date(time*1000).toISOString(),
+      transaction_hash:hash,transaction_successful:success}))
+    records[hash+'/operations'+(success?'':'?include_failed=true')] = {_embedded:{records:rows[label]}}
+  }
+  return {rows,read:async k=>records[k]}
+}
+
+test('a timed refund can start at the exact cutoff and only pays the guest deposit',async()=>{
+  const {read} = deadlineFixture()
+  const result = await verifyDeadline(read)
+  assert.equal(result.hash,timed.transactions.refund.hash)
+  assert.equal(Date.parse(result.closedAt),timed.deadline*1000)
+})
+
+test('a live check cannot substitute the fee, the guest, the time or a failed claim',async()=>{
+  for (const change of [
+    r=>r.funding[2].amount='11.0000000',
+    r=>r.funding[3].claimants[2].predicate.not.abs_before_epoch='1',
+    r=>r.late[0].created_at=r.early[0].created_at,
+    r=>r.refund[0].claimant='park',
+    r=>r.refund[0].balance_id=r.returnFee[0].balance_id,
+    r=>r.refund[0].transaction_successful=false,
+    r=>r.duplicate[0].transaction_successful=true
+  ]){
+    const {rows,read} = deadlineFixture()
+    change(rows)
+    await assert.rejects(verifyDeadline(read))
+  }
+})
