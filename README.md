@@ -110,6 +110,17 @@ The guest rented cup 07 at Loop Coffee. Loop has closed for the night. Harbor Co
 
 XLM is Stellar’s native asset. The demo amounts and businesses are fictional. The collector would wash the cup and send it back to Loop on the next route. **Pickup costs** lets a café change the assumptions. At 1 XLM per cup, 0.25 for washing and 6 for travel, eight cups cover those costs. Try seven to see a 0.75 XLM shortfall. Two cafés splitting the trip equally each need four cups. No merchant has verified those prices.
 
+### Where a trial would help
+
+In South Korea, a café-issued reusable cup can count toward the carbon points program when the customer returns it. Registered green partners scan a customer's Carbon Pay QR code in the store. The published rates are KRW 300 for the participant and KRW 30 for the eligible small business. CupRelay has no connection to that system. We count zero incentives for unattended returns or returns at a different café.
+
+- Korea Environment Corporation, Green Partners enrollment and in-store requirements (Korean) · <https://www.cpoint.or.kr/netzero/notice/nv_noticeView.do?currentPageNo=1&firstIndex=&noticeId=244&p_sj=&pastDay=2026-02-21+16%3A17%3A44&rdCnt=172&recordCountPerPage=10>
+- Korea, carbon point calculation rules, table 2, section 3 (Korean) · <https://www.law.go.kr/LSW/flDownload.do?bylClsCd=200201&flSeq=160378003#page=3>
+
+Gwangmyeong reported missing cups and moved from outdoor bins to direct café returns with NFC confirmation in [June 2026][gm]. A pilot should compare two nearby cafés over seven nights. Count physical cups collected, unmatched reports, missed returns and actual washing and travel costs. Ask each café what it would pay per verified pickup. Compare that offer with the measured cost per cup, including trips with no cups.
+
+[gm]: https://news.gm.go.kr/bbs/view.html?idxno=8152&sc_category=
+
 ![Simulated guest refund and collection fee on a single receipt](demo/receipt.png)
 
 ### Try the exception paths
@@ -143,7 +154,7 @@ The local SQLite server compares drafts and saves a unique completed balance ID 
 npm test
 ```
 
-The tests cover QR matching, expiration, two competing claims, a missing cup, interrupted writes, concurrent requests and restart. They use temporary databases. No live wallet or payment service is involved.
+The tests cover pickup costs and shared trips, QR matching, expiration, two competing claims, a missing cup, interrupted writes, concurrent requests and restart. They use temporary databases. No live wallet or payment service is involved.
 
 ### Verify the transaction format
 
@@ -153,6 +164,8 @@ The optional check uses the official Stellar JavaScript SDK 17.4.0. This check a
 npm ci --ignore-scripts --no-audit --no-fund
 npm run test:sdk
 ```
+
+The [return test](test/return-sdk.mjs) replays the competing reports, exports the reviewed receipt and rebuilds an unsigned payout using saved public account data. It compares the memo, recipients, amounts and transaction hash with the recorded Park settlement. The receipt records the selected bin and payments. The review history stays in the simulated desk.
 
 The SDK independently rebuilds 32 funding and 64 settlement drafts and compares every byte. It also decodes two example approval configurations and checks altered fee destinations. This confirms the encoding only. For details, see [Independent verification](stellar/README.md#independent-verification).
 

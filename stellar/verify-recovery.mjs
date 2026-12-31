@@ -1,32 +1,25 @@
 import assert from 'node:assert/strict'
-import { Asset, Claimant, Keypair, Networks, Operation, TransactionBuilder, xdr } from '@stellar/stellar-sdk'
+import { Asset, Claimant, Networks, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
+import { checkOperationResults, checkSignatures } from './verify-transaction.mjs'
 
 const beforeDeadline = ['accounts', 'approval', 'funding', 'settlement', 'early']
 const afterDeadline = ['late', 'refund', 'returnFee', 'duplicate', 'alreadyPaid']
 const phases = [...beforeDeadline, ...afterDeadline]
 const failures = {
-  early: 'claimClaimableBalanceCannotClaim',
-  late: 'claimClaimableBalanceCannotClaim',
-  duplicate: 'claimClaimableBalanceDoesNotExist',
-  alreadyPaid: 'claimClaimableBalanceDoesNotExist'
+  early: { 0: 'claimClaimableBalanceCannotClaim' },
+  late: { 0: 'claimClaimableBalanceCannotClaim' },
+  duplicate: { 0: 'claimClaimableBalanceDoesNotExist' },
+  alreadyPaid: { 0: 'claimClaimableBalanceDoesNotExist' }
 }
 const asset = Asset.native()
 const relayWindow = 600
 
 function checkResult(label, tx, row) {
-  const failure = failures[label]
-  const { feeCharged, result } = xdr.TransactionResult.fromXDR(row.result_xdr, 'base64')
-  assert.equal(String(feeCharged), row.fee_charged)
+  const { feeCharged, outcomes } = checkOperationResults(label, tx, row, failures[label])
   assert.ok(feeCharged > 0n && feeCharged <= BigInt(tx.fee))
-  assert.equal(result.type, failure ? 'txFailed' : 'txSuccess')
-  assert.equal(result.results.length, tx.operations.length)
   for (const [i, op] of tx.operations.entries()) {
-    const { tr } = result.results[i]
-    assert.equal(tr.type, op.type)
-    const outcome = tr[op.type + 'Result']
-    assert.equal(outcome.type, failure ?? op.type + 'Success', label + ' operation result')
     if (op.type === 'createClaimableBalance')
-      assert.equal(outcome.balanceId.toXDR('hex'), tx.getClaimableBalanceId(i))
+      assert.equal(outcomes[i].balanceId.toXDR('hex'), tx.getClaimableBalanceId(i))
   }
 }
 
@@ -83,15 +76,9 @@ async function readRun(proof, read) {
 
 function checkTransaction(tx, source, additionalSigners, expected) {
   assert.equal(tx.source, source)
-  const signers = [source, ...additionalSigners]
-  assert.equal(tx.signatures.length, signers.length)
-  const hash = tx.hash()
-  for (const signer of signers) {
-    const key = Keypair.fromPublicKey(signer)
-    const hint = Buffer.from(key.signatureHint())
-    assert.ok(tx.signatures.some(sig => hint.equals(sig.hint.toBytes()) && key.verify(hash, sig.signature)),
-      'Invalid recovery signature')
-  }
+  checkSignatures(tx, [source, ...additionalSigners], {
+    requireHint: true, message: 'Invalid recovery signature'
+  })
   const encoded = op => op.toXDR('base64')
   assert.deepEqual(tx.toEnvelope().v1.tx.operations.map(encoded), expected.map(encoded), 'Unexpected recovery operations')
 }

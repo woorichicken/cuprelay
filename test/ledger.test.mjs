@@ -215,7 +215,7 @@ test('PORT=0 isolates sessions, rejects foreign origins and malformed input, pre
     assert.equal(icon.headers.get('content-type'), mime)
     assert.deepEqual(Buffer.from(await icon.arrayBuffer()), readFileSync(new URL('..' + path, import.meta.url)))
   }
-  for (const path of ['/', '/codes.html', '/style.css', '/ui.mjs', '/return.mjs', '/stellar/settlement.mjs', '/demo/landing.jpg', '/logo.svg', '/demo.vtt'])
+  for (const path of ['/', '/codes.html', '/style.css', '/ui.mjs', '/pickup-costs.mjs', '/return.mjs', '/stellar/settlement.mjs', '/demo/landing.jpg', '/logo.svg', '/demo.vtt'])
     assert.equal((await fetch(b.url + path, { method: 'HEAD' })).status, 200, path)
   for (const path of ['/ledger.mjs', '/desk.sqlite', '/server.mjs'])
     assert.equal((await fetch(b.url + path)).status, 404, path)

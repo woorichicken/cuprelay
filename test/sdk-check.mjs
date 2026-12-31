@@ -190,6 +190,15 @@ async function checkRecordedTransactions() {
     delete missing[park.duplicate.hash];
     await assert.rejects(verifyRecorded(missing), /complete testnet recordings/);
     const signed = records[harbor.approval.hash];
+    const approval = xdr.TransactionEnvelope.fromXDR(signed.envelope_xdr, 'base64');
+    const checkApproval = () => verifyRecorded({
+      ...records,
+      [harbor.approval.hash]: { ...signed, envelope_xdr: approval.toXDR('base64') },
+    });
+    approval.v1.signatures.reverse();
+    await checkApproval();
+    approval.v1.signatures.push(approval.v1.signatures[0]);
+    await assert.rejects(checkApproval(), { code: 'ERR_ASSERTION' });
     const bytes = Buffer.from(signed.envelope_xdr, 'base64');
     bytes[bytes.length - 1] ^= 1;
     await assert.rejects(verifyRecorded({

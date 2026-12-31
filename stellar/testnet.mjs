@@ -1,7 +1,8 @@
 // Developer-only integration. The app never receives a secret or a signing request.
 import assert from 'node:assert/strict'
 import { setTimeout as pause } from 'node:timers/promises'
-import { Account, Asset, Claimant, Keypair, Memo, Networks, Operation, TransactionBuilder, xdr } from '@stellar/stellar-sdk'
+import { Account, Asset, Claimant, Keypair, Memo, Networks, Operation, TransactionBuilder } from '@stellar/stellar-sdk'
+import { checkOperationResults, checkSignatures } from './verify-transaction.mjs'
 import { fresh, transition, stores, receiptMemo } from '../return.mjs'
 import { buildSettlement } from './settlement.mjs'
 import harborProof, { parkProof } from './proof.mjs'
@@ -77,15 +78,41 @@ export function authorizeReturn(bin = 'B', rentalId = exampleRental) {
   return state
 }
 
-export async function prepare(signer, ops, extra, proof, window) {
-  const account = await read('/accounts/' + address(signer))
+export function prepareReturn(input) {
+  const memo = input === undefined ? undefined : receiptMemo(input)
+  const receipt = authorizeReturn(input?.bin, input?.rentalId)
+  const reference = { rentalId:receipt.rentalId }
+  if (input) {
+    assert.deepEqual([receipt.bin,receipt.guest,receipt.cafe],[input.bin,input.guest,input.cafe])
+    reference.receipt = input
+    reference.memo = memo
+  }
+  return { receipt, reference }
+}
+
+export function planPayout(receipt, balanceId, { guest, b, c, harbor, park }) {
+  const [winner, recipient, other, alternate] = receipt.bin === 'C' ? [c,park,b,harbor] : [b,harbor,c,park]
+  const payout = cafe => [
+    Operation.claimClaimableBalance({balanceId}),
+    Operation.payment({destination:address(guest),asset:native,amount:String(receipt.guest)}),
+    Operation.payment({destination:address(cafe),asset:native,amount:String(receipt.cafe)})
+  ]
+  return { winner, recipient, other, alternate, payout }
+}
+
+export function buildUnsignedTransaction(account, ops, proof, window) {
   const builder = new TransactionBuilder(new Account(account.account_id, account.sequence), {
     networkPassphrase:network, fee:'1000'
   }).addMemo(Memo.text(proof.memo ?? proof.rentalId))
   if (window) builder.setTimebounds(window.minTime, window.maxTime)
   else builder.setTimeout(180)
   for (const op of ops) builder.addOperation(op)
-  const tx = builder.build()
+  return builder.build()
+}
+
+export async function prepare(signer, ops, extra, proof, window) {
+  const account = await read('/accounts/' + address(signer))
+  const tx = buildUnsignedTransaction(account, ops, proof, window)
   tx.sign(signer,...extra)
   return tx
 }
@@ -119,20 +146,13 @@ export async function broadcast(label,tx,expected,proof) {
 }
 
 export async function run(input) {
-  const memo = input === undefined ? null : receiptMemo(input)
-  const rentalId = input?.rentalId ?? exampleRental
-  const receipt = authorizeReturn(input?.bin, rentalId)
+  const { receipt, reference } = prepareReturn(input)
   const usePark = receipt.bin === 'C'
   const info = await networkInfo()
   // Only one Friendbot request. All identities live in this process for one run.
   const [loop,guest,b,c,harbor,park,absent] = Array.from({length:7},()=>Keypair.random())
-  const proof = { network:'TESTNET', protocol:info.current_protocol_version, rentalId, transactions:{} }
-  if (memo) {
-    proof.receipt = input
-    proof.memo = memo
-  }
-  const [winner, recipient, other, alternate] = usePark ? [c,park,b,harbor] : [b,harbor,c,park]
-  console.log('Return',memo ?? rentalId,'to',stores[receipt.bin].name)
+  const proof = { network:'TESTNET', protocol:info.current_protocol_version, ...reference, transactions:{} }
+  console.log('Return',proof.memo ?? proof.rentalId,'to',stores[receipt.bin].name)
   await fundTestAccount(loop)
   await submit('accounts',loop,[guest,b,c,harbor,park].map(k =>
     Operation.createAccount({destination:address(k),startingBalance:'40'})),[],null,proof)
@@ -158,11 +178,7 @@ export async function run(input) {
   assert.equal(balance.amount,total+'.0000000')
   assert.deepEqual(balance.claimants.map(s=>s.destination).sort(),[address(b),address(c)].sort())
   const snapshot = async () => Promise.all([guest,harbor,park].map(async k=>rawBalance(await read('/accounts/'+address(k)))))
-  const payout = cafe => [
-    Operation.claimClaimableBalance({balanceId}),
-    Operation.payment({destination:address(guest),asset:native,amount:String(refund)}),
-    Operation.payment({destination:address(cafe),asset:native,amount:String(fee)})
-  ]
+  const { winner, recipient, other, alternate, payout } = planPayout(receipt, balanceId, {guest,b,c,harbor,park})
   const before = await snapshot()
   // Intentionally target an account never created, only in the rollback test.
   await submit('rollback',winner,payout(absent),[loop],'op_no_destination',proof)
@@ -180,28 +196,9 @@ export async function run(input) {
 
 const phases = ['accounts','approval','deposit','rollback','settlement','duplicate']
 
-function checkSignatures(tx, signers) {
-  assert.equal(tx.signatures.length,signers.length)
-  const hash = tx.hash()
-  for (const id of signers) {
-    const key = Keypair.fromPublicKey(id)
-    assert.ok(tx.signatures.some(sig => key.verify(hash,sig.signature)), 'Missing or invalid testnet signature')
-  }
-}
-
-function checkResult(row, tx, label, success) {
-  const { feeCharged, result } = xdr.TransactionResult.fromXDR(row.result_xdr,'base64')
-  assert.equal(String(feeCharged),row.fee_charged)
-  assert.equal(result.type,success ? 'txSuccess' : 'txFailed')
-  assert.equal(result.results.length,tx.operations.length)
-  for (const [index, op] of tx.operations.entries()) {
-    const { tr } = result.results[index]
-    assert.equal(tr.type,op.type)
-    let expected = op.type + 'Success'
-    if (label === 'rollback' && index === 2) expected = 'paymentNoDestination'
-    if (label === 'duplicate' && index === 0) expected = 'claimClaimableBalanceDoesNotExist'
-    assert.equal(tr[op.type + 'Result'].type,expected)
-  }
+const failures = {
+  rollback: { 2: 'paymentNoDestination' },
+  duplicate: { 0: 'claimClaimableBalanceDoesNotExist' }
 }
 
 export async function verifyRecorded(records) {
@@ -235,10 +232,10 @@ async function verifyTransactions(proof, records) {
     assert.equal(row.ledger,ref.ledger)
     assert.equal(row.fee_charged,ref.feeStroops)
     assert.equal(row.memo,memo)
-    const success = !['rollback','duplicate'].includes(label)
+    const success = !failures[label]
     assert.equal(row.successful,success)
     assert.equal(ref.success,success)
-    checkResult(row,tx,label,success)
+    checkOperationResults(label, tx, row, failures[label])
     txs[label]=tx
     if (!records) console.log(label,ref.hash,success?'confirmed':'expected failure confirmed')
   }

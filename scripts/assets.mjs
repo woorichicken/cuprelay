@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { join, dirname } from 'node:path'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const files = [
-  'index.html', 'stellar/recovery-proof.mjs', 'stellar/proof.mjs', 'proof-view.mjs', 'feedback.mjs', 'feedback.css', 'ui.mjs', 'screens.mjs', 'return.mjs', 'stellar/settlement.mjs',
+  'index.html', 'stellar/recovery-proof.mjs', 'stellar/proof.mjs', 'proof-view.mjs', 'feedback.mjs', 'feedback.css', 'ui.mjs', 'pickup-costs.mjs', 'screens.mjs', 'return.mjs', 'stellar/settlement.mjs',
   'style.css', 'tokens.css', 'codes.html', 'logo.svg', 'harbor.svg', 'favicon.svg', 'favicon.ico', 'icon.png', 'apple-icon.png',
   'CUP-07.svg', 'HARBOR-B.svg', 'PARK-C.svg', 'demo/landing.jpg', 'demo.mp4', 'demo.vtt'
 ]

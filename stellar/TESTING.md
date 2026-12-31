@@ -2,6 +2,16 @@
 
 CupRelay uses native Stellar claimable balances, payments and signer thresholds. No Soroban contract is deployed. The browser lets reviewers try a shared desk without creating keys. The independent testnet command creates and signs a new example using the same return policy and amounts.
 
+## Which claims were tested together?
+
+| Testnet rental | Funds reserved | First outcome | Later attempt |
+| --- | --- | --- | --- |
+| Competing cafés, no deadline | One balance of 11 XLM | One café and Loop sign. Guest receives 10 and the collector receives 1. | The other café and Loop sign. Stellar rejects the spent balance. |
+| Timed, collected | Separate balances of 10 and 1 XLM | Harbor and Loop settle both before expiry. | The guest cannot claim the deposit again after expiry. |
+| Timed, uncollected | Separate balances of 10 and 1 XLM | The guest cannot claim early. Park cannot collect after expiry. | The guest recovers 10 and Loop recovers 1. A repeat refund fails. |
+
+The remaining test would use a single timed rental. After one café settles, the other café would try to claim before expiry and the guest would try after expiry. The saved records cover those two rejections in separate experiments.
+
 ## Check a deadline refund
 
 On a fresh rental at https://cuprelay.solhun.com/#recovery choose **Try the 14-day demo → Demo · Skip to deadline**. This simulates 14 days immediately. The shared room expires after 24 hours of inactivity. **Check the deadline on Stellar** reads six groups of operations from a separate test. The commands below check all ten transactions, including signatures and exact rejection codes. Run them after the installation step below.

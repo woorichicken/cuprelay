@@ -1,3 +1,4 @@
+import { pickupCosts } from './pickup-costs.mjs'
 import { screen } from './screens.mjs'
 import { stores, transition, fresh, distance, isClosed, awaitingSettlement } from './return.mjs'
 const $=id=>document.getElementById(id)
@@ -223,30 +224,25 @@ function showRecords(){
       return '<'+(i?'div':'a href="#return"')+' class="row"><span class="tile '+(s.step==='receipt'?'green':review.includes(s)?'warm':'pin')+'"><svg><use href="#i-'+(s.step==='receipt'?'fee':review.includes(s)?'bin':'tray')+'"/></svg></span><span><b>'+s.rentalId+' · '+label+(i?'':' →')+'</b><em>'+(stores[s.bin]?.name||'No bin selected')+' · Guest +'+s.guest+' · Café +'+s.cafe+' XLM</em>'+(notes.length?'<em>'+notes.join(' · ')+'</em>':'')+'</span></'+(i?'div':'a')+'>'
     }).join('')+'</section><a href="#fees" class="sub">Check pickup costs</a>'
 }
-// Calculate in hundredths of XLM. For an odd split, show the larger share.
-function pickupTarget(contribution, cost){
-  if(contribution>0)return Math.max(1,Math.ceil(cost/contribution))
-  return contribution===0 && cost===0 ? 1 : null
-}
 function calculate(){
-  const valid=$('calculator').checkValidity()
-  const [cups,fee,wash,trip]=['volume','rate','wash','trip'].map((id,i)=>i?Math.round($(id).valueAsNumber*100):$(id).valueAsNumber)
-  const contribution=fee-wash
-  const net=cups*contribution-trip
+  const cents=id=>Math.round($(id).valueAsNumber*100)
+  const cups=$('volume').valueAsNumber
+  const result=$('calculator').checkValidity() ? pickupCosts({
+    cups, fee:cents('rate'), wash:cents('wash'), trip:cents('trip')
+  }) : null
+  const valid=result!==null
+  const {net,target,minimum,share,split,rounded}=result??{}
   const fmt=cents=>(cents/100).toFixed(2)+' XLM'
   const count=n=>n.toLocaleString('en-US')+' cup'+(n===1?'':'s')
-  const target=valid?pickupTarget(contribution,trip):null
   $('cupTarget').textContent=!valid?'':target===null?'No volume covers these costs at this fee.':count(target)+' to cover the trip'
   $('marginLabel').textContent=!valid?'Check the highlighted values':net<0?'Shortfall for '+count(cups):net?'Left after costs for '+count(cups):'Break-even pickup'
   $('margin').textContent=valid?fmt(Math.abs(net)):'—'
   $('margin').classList.toggle('shortfall',valid && net<0)
-  $('minimum').textContent=valid?'Minimum fee per cup · '+fmt(wash+Math.ceil(trip/cups)):
+  $('minimum').textContent=valid?'Minimum fee per cup · '+fmt(minimum):
     !$('volume').validity.valid?'Enter 1 to 10,000 whole cups.':'Check the cost limits and use at most two decimal places.'
-  const share=Math.ceil(trip/2)
-  const split=pickupTarget(contribution,share)
   $('sharedTrip').hidden=!valid
   $('sharedTrip').textContent=!valid?'':split===null?'Even a shared trip leaves a shortfall.':
-    'Share the trip · '+count(split)+(split===1?' covers your ':' cover your ')+fmt(share)+' share.'+(trip%2?' Rounded up.':'')
+    'Share the trip · '+count(split)+(split===1?' covers your ':' cover your ')+fmt(share)+' share.'+(rounded?' Rounded up.':'')
   for(const [id,n] of [['belowTarget',target-1],['atTarget',target]]){
     const button=$(id)
     button.hidden=!(n>0 && n<=10000)

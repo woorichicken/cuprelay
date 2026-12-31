@@ -73,6 +73,19 @@ test('both the relayer and guest must authorize the refund', async () => {
   }
 })
 
+test('refund signatures can be reordered but must retain their own hints and exact count', async () => {
+  const envelope = xdr.TransactionEnvelope.fromXDR(row('refund').envelope_xdr, 'base64')
+  const check = () => verify(proof, replace('refund', { envelope_xdr: envelope.toXDR('base64') }))
+  const signatures = envelope.v1.signatures
+  const [first, second] = signatures.reverse()
+  await check()
+  signatures.push(first)
+  await assert.rejects(check(), { code: 'ERR_ASSERTION' })
+  signatures.pop()
+  first.hint = second.hint
+  await assert.rejects(check(), /Invalid recovery signature/)
+})
+
 test('a missing balance and an ineligible claimant have distinct failure codes', async () => {
   await assert.rejects(verify(proof, replace('late', { result_xdr: row('duplicate').result_xdr })),
     /late operation result/)
