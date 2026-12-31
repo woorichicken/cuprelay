@@ -227,4 +227,4 @@ Use Node 22.13+ and Wrangler 4. Run `node scripts/assets.mjs` and `wrangler dev`
 
 ## License and attribution
 
-No open-source license has been granted for the project. See [rights and third-party notices](NOTICE.md) and [AI assistance and prior work](ai-usage.md). The npm package is private to prevent accidental package publication.
+The code and documentation are available under the [MIT License](LICENSE). The demo video, its narration and music, and the CupRelay name and mark are not covered. See [rights and third-party notices](NOTICE.md) and [AI assistance and prior work](ai-usage.md). The npm package is private to prevent accidental package publication.
