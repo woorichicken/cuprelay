@@ -1,3 +1,4 @@
+import harborProof, { parkProof } from './stellar/proof.mjs'
 import { stores, distance, awaitingSettlement, deadlineDays } from './return.mjs'
 
 function reportDelay(first,second){
@@ -17,6 +18,26 @@ function comparison(){
     '<label for="otherCup">Cup code · CUP-07</label>'+
     '<input id="otherCup" required maxlength="28" autocapitalize="characters" autocomplete="off">'+
     '<button id="compare" class="sub">Compare labels</button></form></details>'
+}
+
+function claimStory(binId) {
+  const sample=binId==='C'?parkProof:harborProof
+  const { deposit, settlement, duplicate }=sample.transactions
+  const paid=stores[binId].name.split(' ')[0]
+  const other=stores[binId==='C'?'B':'C'].name.split(' ')[0]
+  const line=(ref,signers,result)=>'<li><span>'+signers+'<small>Ledger '+ref.ledger+'</small></span><b>'+result+'</b></li>'
+  return '<section class="claim-story" aria-labelledby="claim-question">'+
+    '<small>SEPARATE TEST · STELLAR TESTNET</small>'+
+    '<h3 id="claim-question">What if Loop approves both claims?</h3>'+
+    '<p>Loop lent you the cup and pays for pickup. Each café needed Loop’s signature. In this test, both got it.</p>'+
+    '<ol>'+line(deposit,'One shared balance','11 XLM reserved')+
+      line(settlement,paid+' + Loop','Guest 10 · '+paid+' 1 XLM')+
+      line(duplicate,other+' + Loop','Rejected · 0 XLM')+'</ol>'+
+    '<p>Stellar rejected the second claim. The first had already paid the guest and '+paid+' together, using all 11 XLM.</p>'+
+    '<details><summary>Show saved transaction IDs</summary>'+
+      '<p>These records come from a previous test. This demo sent no transaction.</p>'+
+      '<dl>'+[['Shared balance',sample.balanceId],['Funds reserved',deposit.hash],['Paid claim',settlement.hash],['Rejected claim',duplicate.hash]].map(([label,id])=>
+      '<dt>'+label+'</dt><dd><code>'+id+'</code></dd>').join('')+'</dl></details></section>'
 }
 
 function reviewTrail(s,bin){
@@ -88,11 +109,11 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance,c
     hold(){
       const title=s.holdReason==='labels'?'Labels need a second look':s.holdReason==='repeats'?'Repeated returns at one bin':'Two bins. One cup.'
       const alternate=s.holdReason==='conflict'&&stores[s.conflictBin]
-      const intro=alternate?'Both cafés scanned the same QR. Where did the collector find cup 07?':'Both payments are on hold. Check for cup 07 inside the bin at '+bin.name+'.'
+      const intro=alternate?'The same QR code showed up at two cafés. Check the bins. Where did you find cup 07?':'Both payments are on hold. Check for cup 07 inside the bin at '+bin.name+'.'
       const choice=alternate?'<div class="bin-choice" role="group" aria-label="Where did you find cup 07?">'+
         '<button id="listedBin" aria-pressed="true">'+bin.name+'</button>'+
         '<button id="alternateBin" aria-pressed="false">'+alternate.name+'</button></div>':''
-      const body='<div class="totals held-totals"><small>ON HOLD · 0 PAID</small><p>10 XLM refund · 1 XLM pickup fee</p></div>'+reviewTrail(s,bin)+
+      const body='<div class="totals held-totals"><small>ON HOLD · 0 PAID</small><p>10 XLM to the guest · 1 XLM for pickup</p></div>'+reviewTrail(s,bin)+
         '<div class="pick"><small>SIMULATED PICKUP</small>'+choice+
         '<p id="reviewNote" role="status">Check the cup and bin labels at '+bin.name+'.</p>'+
         '<label for="reviewBin">Bin · sample prefilled</label><input id="reviewBin" value="'+bin.code+'" maxlength="28" autocomplete="off">'+
@@ -126,9 +147,7 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance,c
     receipt(){
       const title=s.checks?'Already returned':s.conflicts?'One deposit settled':'One return. Two payouts.'
       const intro=s.checks?'Additional payment +0. The original receipt is unchanged.':s.conflicts&&stores[s.conflictBin]?'The collector found cup 07 at '+bin.name+'. '+stores[s.conflictBin].name+' gets 0 XLM.':'The guest gets the full deposit. '+bin.name+' earns the collection fee from Loop Coffee.'
-      const handoff=s.conflicts?'<div class="settle-story"><small>FROM CUP TO PAYMENT · SIMULATION</small>'+
-        '<p><b>Pickup</b> Cup 07 matched <strong>'+bin.code+'</strong>.</p>'+
-        '<p><b>Stellar</b> Loop and '+bin.name+' would sign together. Once Stellar pays out the 11 XLM, the other café cannot claim it again.</p></div>':''
+      const handoff=s.conflicts?claimStory(s.bin):''
       const body=totals+handoff+reviewTrail(s,bin)+'<p class="fine">11 XLM total · No funds moved</p><div class="pair"><a class="sub" href="#pickups">Café pickups</a>'+action('retry','Scan the same cup again',true)+'</div><details><summary id="inspect">Inspect unsigned Stellar draft</summary><p>Unsigned testnet preview · No transaction submitted. The sample time window has expired.</p><p>Memo '+s.rentalId+' · 1 cup matched</p><div class="proof" id="proof"></div><details><summary>Raw envelope and payment fields</summary><pre id="xdr">Loading preview…</pre><button id="copy" class="sub">Copy unsigned XDR</button></details></details><p class="fine">Pilot plan · The collector washes the cup and sends it back to Loop on the next route. The pickup fee is meant to cover both steps.</p>'
       return {title,intro,body}
     }

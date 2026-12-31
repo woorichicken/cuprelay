@@ -1,8 +1,17 @@
 # CupRelay
 
-**A QR code can be copied. Can the same cup deposit be refunded twice?**
+**You bought coffee at Loop. Why would Park take the cup back after Loop closes?**
 
-CupRelay lets partner cafés share a single deposit per return. A guest leaves a reusable cup at either outdoor bin after hours. If both bins report the same cup, the desk pauses both payments until a collector checks the physical cup or the demo reaches its deadline. On Stellar testnet, either partner can settle the return with the lender’s signature. Once one does, even a fully signed second claim on that balance fails.
+Park earns a pickup fee. Before a collector heads out, Park and Harbor can each check that Loop has set aside the deposit and one fee on Stellar. Loop funds one return even though it doesn’t know which café will pick up the cup.
+
+**What if Loop approves both claims?** We tried it on Stellar testnet. Park and Loop signed for the same 11 XLM that Harbor and Loop later tried to claim.
+
+| Who signed | What happened |
+| --- | --- |
+| Park and Loop | The guest got 10 XLM back and Park earned 1 XLM in one transaction. |
+| Harbor and Loop | Stellar rejected the second claim. The same funds had already been spent. |
+
+A collector checks the physical cup. Loop checks who should get paid before signing. Stellar makes the two payments succeed or fail together and stops anyone using that balance twice. A copied label can still fool a collector. The network cannot tell which bin holds the cup.
 
 **Try the shared return desk at https://cuprelay.solhun.com/ or verify the Stellar testnet run at https://cuprelay.solhun.com/#testnet.** The browser simulates the handoff. A separate developer run signed and settled the same payment split on Stellar testnet using free test XLM. It uses native Stellar operations and no deployed contract.
 
@@ -10,7 +19,7 @@ Choose **Try both reports → Demo · Found cup 07 in this bin → Scan collecte
 
 **What if the copied code was reported first?** Run this checkout locally, choose **Try both reports → Harbor Coffee → Demo · Confirm at Harbor**. The collector checks the bin label and cup 07. Both credits stay at zero. Choose **Scan collected cup · sample**. The receipt keeps Park’s first report but shows Harbor earning 1 XLM and the guest getting 10. A second scan adds zero. Try Park on a new rental to see the opposite outcome.
 
-The pickup check and the payment check answer different questions. A collector identifies the cup in a bin. Stellar can enforce one use of a funded balance even if two cafés sign competing claims with Loop. The demo simulates the collector. Printed labels alone cannot establish custody, and the testnet record cannot tell where a cup was found.
+In the local demo, open **Show saved transaction IDs** on the disputed receipt. The saved test corresponds to the café you selected. Switching cafés on a new rental shows the other test, which used a different deposit. Neither action sends a transaction.
 
 **What if nobody picks up the cup?** Open https://cuprelay.solhun.com/#recovery and choose **Try the 14-day demo → Demo · Skip to deadline** on a fresh rental. The guest gets 10 XLM back, the collector gets zero and Loop recovers its unused 1 XLM. The 14 days are an example policy. The button advances a simulated clock.
 

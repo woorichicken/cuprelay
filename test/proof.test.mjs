@@ -167,3 +167,35 @@ test('a live check cannot substitute the fee, the guest, the time or a failed cl
     await assert.rejects(verifyDeadline(read))
   }
 })
+
+test('the receipt explains both signatures with the matching saved test and no new payment',async()=>{
+  const {screen}=await import('../screens.mjs')
+  const {stores}=await import('../return.mjs')
+  const render=state=>screen(state,stores[state.bin],{action:()=>'',scanner:()=>''}).body
+  for(const [bin,conflictBin,cafe,other,sample,alternate] of [
+    ['C','B','Park','Harbor',parkProof,proof],
+    ['B','C','Harbor','Park',proof,parkProof]
+  ]){
+    const state={step:'receipt',bin,conflictBin,conflicts:1,reviewed:true,guest:10,cafe:1,checks:0}
+    const page=render(state)
+    assert.ok(page.includes('SEPARATE TEST · STELLAR TESTNET'))
+    assert.ok(page.includes('What if Loop approves both claims?'))
+    assert.ok(page.includes('Each café needed Loop’s signature.'))
+    assert.ok(page.includes('This demo sent no transaction.'))
+    assert.ok(page.includes(sample.balanceId))
+    assert.ok(!page.includes(alternate.balanceId))
+    const {deposit,settlement,duplicate}=sample.transactions
+    assert.deepEqual([deposit.success,settlement.success,duplicate.success],[true,true,false])
+    for(const row of [deposit,settlement,duplicate]){
+      assert.ok(page.includes('Ledger '+row.ledger))
+      assert.ok(page.includes(row.hash))
+    }
+    assert.ok(page.includes(cafe+' + Loop<small>Ledger '+settlement.ledger))
+    assert.ok(page.includes(other+' + Loop<small>Ledger '+duplicate.ledger))
+    assert.ok(page.includes('Guest 10 · '+cafe+' 1 XLM'))
+    assert.ok(page.includes('Rejected · 0 XLM'))
+    assert.ok(render({...state,checks:1}).includes(duplicate.hash))
+    assert.ok(!render({...state,step:'hold',holdReason:'conflict',reviewed:false,guest:0,cafe:0}).includes(duplicate.hash))
+    assert.ok(!render({...state,conflicts:0}).includes('claim-story'))
+  }
+})
