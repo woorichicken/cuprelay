@@ -399,7 +399,25 @@ function bindScreen(s,bin,other){
        !window.confirm('Archive this unpaid return? You will no longer be able to collect it, and the pickup link will close.'))return
     change({type:'reset'})
   })
-  bind('resolve',()=>change({type:'resolve',role:'collector',bin:normalizeBin($('reviewBin').value),code:normalizeCup($('reviewCup').value)}))
+  if($('resolve')){
+    let selected=s.bin
+    function selectPickup(id){
+      selected=id
+      const correcting=id!==s.bin
+      $('listedBin').setAttribute('aria-pressed',String(!correcting))
+      $('alternateBin').setAttribute('aria-pressed',String(correcting))
+      $('reviewBin').value=stores[id].code
+      $('reviewNote').textContent=correcting?'Check both labels at '+stores[id].name+'. Changing the pickup keeps both payments on hold.':'Check the cup and bin labels at '+bin.name+'.'
+      $('resolve').textContent=correcting?'Demo · Confirm at '+stores[id].name.split(' ')[0]:'Demo · Found cup 07 in this bin'
+    }
+    bind('listedBin',()=>selectPickup(s.bin))
+    bind('alternateBin',()=>selectPickup(s.conflictBin))
+    bind('resolve',()=>{
+      const code=normalizeCup($('reviewCup').value)
+      if(selected===s.bin)return change({type:'resolve',role:'collector',bin:normalizeBin($('reviewBin').value),code})
+      return change({type:'correct',role:'collector',fromBin:s.bin,bin:selected,binCode:$('reviewBin').value.trim().toUpperCase(),code})
+    })
+  }
   if($('comparePair'))$('comparePair').onsubmit=e=>{
     e.preventDefault()
     change({type:'compare',bin:normalizeBin($('otherBin').value),code:normalizeCup($('otherCup').value)})

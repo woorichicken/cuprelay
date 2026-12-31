@@ -42,7 +42,8 @@ const desk = await response.json()
 | `choose`, `conflict` | `bin` of B or C |
 | `compare` | After drop-off, send `bin` B or C and `code` CUP-07. A competing bin or three repeat reports at the original bin puts both credits on hold. |
 | `scan` | `code` for the bin or cup |
-| `resolve` | `role: 'collector'`, original `bin`, `code: 'CUP-07'` |
+| `resolve` | `role: 'collector'`, currently listed `bin`, `code: 'CUP-07'` |
+| `correct` | Conflict hold only. Send `role: 'collector'`, `fromBin` for the listed bin, the competing `bin`, its matching `binCode` and `code: 'CUP-07'`. The desk preserves the first report and waits for a matching collection scan. No payout yet. |
 | `verify` | Same fields as resolve, plus `xdr` from `buildSettlement({rentalId, bin})`. Optional `rejectRole` of guest or the selected bin simulates a failed payment. |
 | `back`, `drop`, `collect`, `missing`, `found`, `retry`, `reset` | No other fields |
 

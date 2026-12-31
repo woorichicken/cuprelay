@@ -8,6 +8,10 @@ CupRelay lets partner cafés share a single deposit per return. A guest leaves a
 
 Choose **Try both reports → Demo · Found cup 07 in this bin → Scan collected cup · sample**. The desk records Park first and Harbor second, holds both payments, then credits the guest 10 XLM and Park 1 after the simulated pickup. Harbor gets zero. Scan again to check that the total stays at 11. On the Stellar panel, select each café in turn and choose **Verify on Stellar**. The two recorded experiments use separate deposits. Within each experiment both cafés claim the same balance.
 
+**What if the copied code was reported first?** Run this checkout locally, choose **Try both reports → Harbor Coffee → Demo · Confirm at Harbor**. The collector checks the bin label and cup 07. Both credits stay at zero. Choose **Scan collected cup · sample**. The receipt keeps Park’s first report but shows Harbor earning 1 XLM and the guest getting 10. A second scan adds zero. Try Park on a new rental to see the opposite outcome.
+
+The pickup check and the payment check answer different questions. A collector identifies the cup in a bin. Stellar can enforce one use of a funded balance even if two cafés sign competing claims with Loop. The demo simulates the collector. Printed labels alone cannot establish custody, and the testnet record cannot tell where a cup was found.
+
 **What if nobody picks up the cup?** Open https://cuprelay.solhun.com/#recovery and choose **Try the 14-day demo → Demo · Skip to deadline** on a fresh rental. The guest gets 10 XLM back, the collector gets zero and Loop recovers its unused 1 XLM. The 14 days are an example policy. The button advances a simulated clock.
 
 In a separate **timed testnet run**, we reserved the deposit and pickup fee separately. At the cutoff both cafés lost the right to claim them. A program sent the guest’s pre-signed claim, paying the network fee from another account. Choose **Check the deadline on Stellar** or run `npm run recovery:verify` after installing dependencies. The [test guide](stellar/TESTING.md) explains all ten transactions, including a second rental settled before the cutoff. The demonstration program ran once. It does not monitor the hosted desk.
@@ -110,14 +114,35 @@ The guest rented cup 07 at Loop Coffee. Loop has closed for the night. Harbor Co
 
 XLM is Stellar’s native asset. The demo amounts and businesses are fictional. The collector would wash the cup and send it back to Loop on the next route. **Pickup costs** lets a café change the assumptions. At 1 XLM per cup, 0.25 for washing and 6 for travel, eight cups cover those costs. Try seven to see a 0.75 XLM shortfall. Two cafés splitting the trip equally each need four cups. No merchant has verified those prices.
 
-### Where a trial would help
+### Why return at another café?
+
+A commuter buys coffee near work and drops the cup near the train after closing. The café that lent the cup and the café that collects it may be different businesses. Who earns the pickup fee when both report cup 07?
+
+In Petaluma, California, 30 businesses offered reusable cups at no extra charge. [The pilot][pilot] recorded more than 220,000 returns in three months. The [project report][results] gives two different figures. Of cups distributed, 51% came back (p. 22). Of returned cups, 79% came back somewhere other than the purchase location (p. 26). The pilot measured returns, not demand for deposits or Stellar.
+
+In [Gwangmyeong, South Korea][gm], some cups went missing. The city switched from outdoor bins to direct café returns and moved the reward from purchase to NFC confirmation at return. That is a reason to test whether after-hours returns can stay convenient while paying only for verified pickup. Neither city used CupRelay.
+
+[pilot]: https://www.closedlooppartners.com/results-from-petaluma-reuse-project/
+[results]: https://www.closedlooppartners.com/wp-content/uploads/2025/02/Petaluma-Reusable-Cup-Project-Results-Report.pdf#page=26
+
+### A workplace pilot
+
+In [YouGov’s December 2026 U.S. tracker][survey], 27% of adults reported buying food or drinks at cafés at least weekly. The [Bureau of Labor Statistics][work] counted 76.6 million people working at their workplace on an average day in 2025. The groups overlap. Neither count tells us how many people would use a return bin.
+
+[survey]: https://yougov.com/en-us/trackers/food-and-drink-frequency-cafes
+[work]: https://www.bls.gov/news.release/atus.t06.htm
+
+Start with two cafés near the same workplace, one by the office and one on the route home. Over seven nights, count cups issued, confirmed pickups by location, unmatched reports and unreturned cups after the return window. Compare physical returns per 100 loans with a staffed return option. Include washing, labor, travel and empty trips in cost per verified pickup. Ask the lending café how much it would pay.
+
+Santa Cruz [charges 25 cents][sc] for disposable take-out cups. [Zero Waste Sonoma][sonoma] offers eligible local organizations up to $600 for reuse infrastructure or services. These are local programs. No public subsidy is included in our example.
+
+[sc]: https://www.santacruzca.gov/Government/City-Departments/Public-Works/Resource-Recovery/Recycling-and-Waste-Reduction/Food-Service-Ware-Ordinance
+[sonoma]: https://zerowastesonoma.gov/reusable-foodware-grant
 
 In South Korea, a café-issued reusable cup can count toward the carbon points program when the customer returns it. Registered green partners scan a customer's Carbon Pay QR code in the store. The published rates are KRW 300 for the participant and KRW 30 for the eligible small business. CupRelay has no connection to that system. We count zero incentives for unattended returns or returns at a different café.
 
 - Korea Environment Corporation, Green Partners enrollment and in-store requirements (Korean) · <https://www.cpoint.or.kr/netzero/notice/nv_noticeView.do?currentPageNo=1&firstIndex=&noticeId=244&p_sj=&pastDay=2026-02-21+16%3A17%3A44&rdCnt=172&recordCountPerPage=10>
 - Korea, carbon point calculation rules, table 2, section 3 (Korean) · <https://www.law.go.kr/LSW/flDownload.do?bylClsCd=200201&flSeq=160378003#page=3>
-
-Gwangmyeong reported missing cups and moved from outdoor bins to direct café returns with NFC confirmation in [June 2026][gm]. A pilot should compare two nearby cafés over seven nights. Count physical cups collected, unmatched reports, missed returns and actual washing and travel costs. Ask each café what it would pay per verified pickup. Compare that offer with the measured cost per cup, including trips with no cups.
 
 [gm]: https://news.gm.go.kr/bbs/view.html?idxno=8152&sc_category=
 

@@ -1,7 +1,8 @@
 import {buildSettlement} from '../stellar/settlement.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {transition, fresh, scanWindow, distance} from '../return.mjs'
+import {transition, fresh, scanWindow, distance, stores, testReceipt} from '../return.mjs'
+import {advance, validEvent} from '../events.mjs'
 const next=(s,type,args={},time=1000)=>transition(s,{type,rentalId:s.rentalId,...args},time)
 const chosen=next(fresh(),'choose',{bin:'B'})
 const cup=next(chosen,'scan',{code:'HARBOR-B'})
@@ -87,6 +88,76 @@ test('Comparing a valid pair flags conflicting bins and retains the first drop',
  assert.deepEqual([paid.guest,paid.cafe],[10,1])
 })
 
+const correction={type:'correct',rentalId:pending.rentalId,role:'collector',fromBin:'B',bin:'C',binCode:stores.C.code,code:'CUP-07'}
+test('Only the collector can correct a conflict using both labels and the current pair of bins',()=>{
+ const held=next(pending,'compare',{bin:'C',code:'CUP-07'})
+ assert.equal(validEvent(correction),true)
+ for(const key of Object.keys(correction)){
+  const incomplete={...correction}
+  delete incomplete[key]
+  assert.equal(validEvent(incomplete),false)
+  assert.equal(validEvent({...correction,[key]:[]}),false)
+  assert.equal(transition(held,incomplete).step,'hold')
+ }
+ assert.equal(validEvent({...correction,guest:10}),false)
+ for(const patch of [{role:'guest'},{rentalId:'CR-007-02'},{fromBin:'C'},{bin:'B',binCode:stores.B.code},
+                     {bin:'constructor'},{binCode:stores.B.code},{binCode:'C'},{code:'CUP-08'}]){
+  const denied=advance(held,{...correction,...patch})
+  assert.deepEqual([denied.step,denied.bin,denied.conflictBin,denied.reviewed,denied.guest,denied.cafe],
+                   ['hold','B','C',false,0,0])
+  assert.equal(denied.correctedAt,undefined)
+ }
+ const missing=next(held,'missing')
+ const reviewed=next(held,'resolve',collector)
+ let repeated=reviewed
+ for(let i=0;i<3;i++)repeated=next(repeated,'compare',{bin:'B',code:'CUP-07'})
+ assert.equal(repeated.holdReason,'repeats')
+ for(const state of [pending,missing,reviewed,repeated,next(held,'skipDeadline'),next(reviewed,'verify',collector)])
+  assert.equal(advance(state,correction),state)
+ assert.equal(advance(next(missing,'found'),correction).step,'collect')
+})
+
+test('Both corrections keep the original drop and require a new payment pair for the confirmed bin',()=>{
+ for(const held of [next(pending,'compare',{bin:'C',code:'CUP-07'}),next(fresh(),'sampleReports')]){
+  const {rentalId,bin:fromBin,conflictBin:bin}=held
+  const event={...correction,fromBin,bin,binCode:stores[bin].code}
+  const now=held.droppedAt+5000
+  const corrected=transition(held,event,now)
+  assert.deepEqual([corrected.step,corrected.bin,corrected.conflictBin,corrected.reviewed,corrected.guest,corrected.cafe],
+                   ['collect',bin,fromBin,true,0,0])
+  assert.deepEqual([corrected.firstBin,corrected.correctedFrom,corrected.correctedAt,corrected.reviewedAt,corrected.droppedAt],
+                   [fromBin,fromBin,now,now,held.droppedAt])
+  assert.throws(()=>testReceipt(corrected))
+  assert.equal(transition(corrected,event),corrected)
+  const oldXdr=buildSettlement({rentalId,bin:fromBin}).xdr
+  const verify={...collector,bin,xdr:buildSettlement({rentalId,bin}).xdr}
+  for(const patch of [{bin:fromBin,xdr:oldXdr},{xdr:oldXdr},{rejectRole:bin},{rejectRole:fromBin}]){
+   const denied=next(corrected,'verify',{...verify,...patch},now)
+   assert.deepEqual([denied.step,denied.bin,denied.guest,denied.cafe],['collect',bin,0,0])
+  }
+  const paid=next(corrected,'verify',verify,now)
+  assert.deepEqual([paid.step,paid.guest,paid.cafe,testReceipt(paid).bin],['receipt',10,1,bin])
+  assert.equal(transition(paid,event),paid)
+  assert.deepEqual(testReceipt(next(paid,'verify',verify)),testReceipt(paid))
+ }
+})
+
+test('A new conflict blocks the corrected payment and requires a fresh review of the current bins',()=>{
+ const held=next(pending,'compare',{bin:'C',code:'CUP-07'})
+ const corrected=advance(held,correction)
+ const disputed=next(corrected,'compare',{bin:'B',code:'CUP-07'})
+ assert.deepEqual([disputed.step,disputed.conflicts,disputed.reviewed],['hold',2,false])
+ assert.equal(advance(disputed,correction).step,'hold')
+ const verify={...collector,bin:'C',xdr:buildSettlement(corrected).xdr}
+ assert.equal(next(disputed,'verify',verify).step,'hold')
+ assert.equal(testReceipt(next(next(disputed,'resolve',verify),'verify',verify)).bin,'C')
+ const reversed=advance(disputed,{...correction,fromBin:'C',bin:'B',binCode:stores.B.code})
+ assert.deepEqual([reversed.step,reversed.firstBin,reversed.correctedFrom,reversed.bin,reversed.conflictBin],
+                  ['collect','B','C','B','C'])
+ assert.equal(next(reversed,'verify',verify).step,'collect')
+ assert.equal(testReceipt(next(reversed,'verify',collector)).bin,'B')
+})
+
 test('Comparisons reject unmapped pairs, and three same-bin repeat reports require a review',()=>{
  for(const args of [{code:'OTHER',bin:'C'},{code:'CUP-07',bin:'D'},{code:'CUP-07',bin:'constructor'}]){
   const r=next(pending,'compare',args)
@@ -111,6 +182,7 @@ test('Repeated guest label failures trigger physical review only after drop-off'
  for(let i=0;i<3;i++)s=next(s,'scan',{code:'wrong'})
  const reported=next(next(next(s,'scan',{code:'HARBOR-B'}),'scan',{code:'CUP-07'}),'drop')
  assert.deepEqual([reported.step,reported.holdReason,reported.droppedAt],['hold','labels',1000])
+ assert.equal(advance(reported,correction),reported)
  assert.equal(next(reported,'collect').step,'hold')
  assert.equal(next(next(reported,'resolve',collector),'verify',collector).guest,10)
 })

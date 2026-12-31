@@ -30,7 +30,7 @@
  <header class="page-head"><strong class="wordmark brand-name"><img width="36" height="36" src="logo.svg" alt="">CupRelay</strong><button id="start" class="sub">Find a return bin <svg><use href="#i-arrow"/></svg></button></header>
  <section class="opening">
   <h1>Two cafés. One deposit.</h1>
-  <p id="reportScenario">Borrow cup 07 at Loop. Return it after hours at Park or Harbor. What if both report the same QR code?</p>
+  <p id="reportScenario">Two bins report cup 07 after closing. Find the real cup, then see how Stellar lets only one café collect the fee.</p>
   <button id="twoReports" class="action" aria-describedby="reportScenario"><span id="reportAction">Try both reports</span> <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
   <span class="notice">Local demo · Fictional cafés · No funds move</span>
  </section>
@@ -44,11 +44,18 @@
    <li><b>Guest.</b> Choose Find a return bin → Harbor Coffee. Use the sample bin and cup codes, then Confirm drop-off. Expect a pending receipt and 0 paid.</li>
    <li><b>Collector.</b> <span class="only-cloud">Select Copy pickup link and open it on another device, or stay here. </span>Choose Next morning → Scan collected cup. Expect +10 XLM for the guest and +1 for Harbor. <span class="only-cloud">On the first device, select Refresh receipt.</span></li>
    <li><b>Repeat.</b> Scan the same cup again. Expect +0 additional payout and just one entry in Café pickups for this rental.</li>
-   <li><b>Try a copied QR code.</b> Choose New rental, then Home → Try both reports. Check the sample labels at Park before scanning the collected cup. The refund and fee stay on hold until pickup or the deadline.</li>
+   <li><b>Try a copied QR code.</b> Choose New rental, then Home → Try both reports. Check the sample labels at Park before scanning the collected cup. Or choose Harbor Coffee if the first report was wrong. Confirm the bin and scan the collected cup. Only the café with the cup gets the fee.</li>
    <li><b>No café signs?</b> Start a new rental, choose Try both reports, then Demo · Skip to deadline. Expect a simulated refund of 10, zero collection fees and 1 returned to Loop.</li>
   </ol>
   <p class="only-cloud">Try Compare another return with PARK-C and CUP-07 after a Harbor drop. A collector must resolve the conflicting reports before payment. A copied label alone cannot prove delivery.</p>
   <a class="sub" href="#return">Start the test →</a>
+ </details>
+ <details id="field" class="guide">
+  <summary>Why share a return bin?</summary>
+  <p>Buy coffee near the office. Drop the cup near the train after the café closes. Who pays the café that collects it?</p>
+  <p>In a California pilot, 79% of returned cups came back somewhere other than the purchase location. In South Korea, Gwangmyeong switched from outdoor bins to in-store returns with NFC confirmation after some cups went missing.</p>
+  <p>CupRelay asks a collector to check the cup before either café gets paid. The collector checks the bin. Stellar prevents a second claim on the same funds. The demo simulates pickup.</p>
+  <p class="fine"><a href="https://www.closedlooppartners.com/wp-content/uploads/2025/02/Petaluma-Reusable-Cup-Project-Results-Report.pdf#page=26" target="_blank" rel="noreferrer">Petaluma study, p. 26 ↗</a> · <a href="https://news.gm.go.kr/bbs/view.html?idxno=8152&sc_category=" target="_blank" rel="noreferrer">Gwangmyeong notice (Korean) ↗</a></p>
  </details>
  <details id="testnet" class="guide only-cloud">
   <summary>Two claims, one payout · Stellar testnet</summary>

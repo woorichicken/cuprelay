@@ -314,3 +314,11 @@ html:not([data-shared-desk]) .only-cloud{display:none}
 @media(max-width:319px){
  #home .page-head{flex-wrap:wrap}
 }
+
+.bin-choice{display:flex;gap:6px;padding:4px;margin:8px 0;background:var(--color-fill);border-radius:var(--radius-thumb)}
+.tools .bin-choice button{flex:1;margin:0;min-height:44px;height:auto;padding:8px;font-size:15px;border-radius:var(--radius-thumb);white-space:normal;transition:none}
+.bin-choice [aria-pressed=true]{background:var(--brand);color:white}
+.bin-choice [aria-pressed=true]::before{content:"✓"}
+#resolve{height:auto;min-height:var(--size-control);white-space:normal}
+.settle-story{margin:16px 0}
+.settle-story p{margin-top:6px;font-size:15px}

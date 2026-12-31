@@ -156,3 +156,22 @@ test('Concurrent demo starts record a single conflict and cannot reopen another 
   assert.equal(next.state.step,'find')
   assert.equal(next.history[0].step,'recovered')
 })
+
+test('a corrected shared pickup pays only the selected bin despite stale requests from another tab', async () => {
+  const {send} = fixture()
+  const rentalId = 'CR-007-01'
+  const act = (type, fields = {}) => send({rentalId, type, ...fields})
+  const collector = {role:'collector', code:'CUP-07'}
+  const confirm = bin => act('verify', {...collector, bin, xdr:buildSettlement({bin,rentalId}).xdr})
+  await act('sampleReports')
+  const correction = {...collector, fromBin:'C', bin:'B', binCode:'HARBOR-B'}
+  assert.equal((await act('correct', {...correction,binCode:'PARK-C'})).state.step, 'hold')
+  await act('correct',correction)
+  await act('resolve',{...collector, bin:'C'})
+  await confirm('C')
+  const {state:s} = await send()
+  assert.deepEqual([s.step,s.firstBin,s.bin,s.guest,s.cafe],['collect','C','B',0,0])
+  await Promise.all([confirm('C'),confirm('B'),confirm('B')])
+  const {state:paid} = await act('skipDeadline')
+  assert.deepEqual([paid.step,paid.bin,paid.guest,paid.cafe],['receipt','B',10,1])
+})

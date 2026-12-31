@@ -25,6 +25,7 @@ export function transition(state, event, now=Date.now(), simulator=createSimulat
     failures:state.failures+1, labelErrors:(state.labelErrors||0)+Number(label), lastErrorIsLabel:label, message
   })
   if(event.rentalId!==state.rentalId) return state
+  if(type==='correct' && (state.step!=='hold'||state.holdReason!=='conflict'))return state
   if(type==='sampleReports'){
     if(state.step!=='find'||state.failures)return state
     const sequence=[
@@ -82,16 +83,25 @@ export function transition(state, event, now=Date.now(), simulator=createSimulat
       return next('hold',{holdReason:'conflict',conflicts:state.conflicts+1,conflictBin:bin,
         conflictAt:now,reviewed:false,message:'',lastErrorIsLabel:false})
   }
-  if(type==='resolve' && state.step==='hold' && event.role==='collector'){
-    if(bin!==state.bin || code!=='CUP-07')return fail('Check the original bin and cup 07. Both payments are still on hold.',true)
-    return next('collect',{reviewed:true,reviewedAt:now,reviewedRepeats:state.repeats||0,message:'',lastErrorIsLabel:false})
+  if(['resolve','correct'].includes(type) && state.step==='hold' && event.role==='collector'){
+    const review={reviewed:true,reviewedAt:now,reviewedRepeats:state.repeats||0,message:'',lastErrorIsLabel:false}
+    if(type==='correct'){
+      if(event.fromBin!==state.bin || bin!==state.conflictBin || bin===state.bin ||
+         !Object.hasOwn(stores,bin) || event.binCode!==stores[bin].code || code!=='CUP-07')
+        return fail('Check the other bin label and cup 07. Both payments are still on hold.',true)
+      return next('collect',{...review,bin,conflictBin:state.bin,firstBin:state.firstBin??state.bin,
+        correctedFrom:state.bin,correctedAt:now})
+    }
+    if(bin!==state.bin || code!=='CUP-07')return fail('Check the listed bin and cup 07. Both payments are still on hold.',true)
+    return next('collect',review)
   }
   if(type==='collect' && state.step==='pending')return next('collect',{message:''})
   if(type==='missing' && ['collect','hold'].includes(state.step))
     return next('missing',{message:'',missingAt:now,recheckHold:state.step==='hold'})
   if(type==='found' && state.step==='missing')return next(state.recheckHold?'hold':'collect',{message:'',foundAt:now})
   if(type==='verify' && state.step==='collect' && event.role==='collector'){
-    if(bin!==state.bin||code!=='CUP-07')return fail('Check the collected cup and its original bin. No payout.',true)
+    if(bin!==state.bin||code!=='CUP-07')return fail('Check the collected cup and its bin. No payout.',true)
+    if(event.rejectRole!=null && event.rejectRole!=='guest' && event.rejectRole!==bin)return state
     const input={rentalId:state.rentalId,bin,conflict:state.conflicts>0&&!state.reviewed,collected:true}
     if(!matchesSettlement({...input,xdr:event.xdr}))return fail('Simulated Loop check rejected this request. The claim or payment details changed. No payout.')
     const result=simulator.apply(input,{rejectRole:event.rejectRole})

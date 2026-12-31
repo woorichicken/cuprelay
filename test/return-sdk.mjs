@@ -2,14 +2,14 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { Networks, TransactionBuilder } from '@stellar/stellar-sdk'
-import { fresh, testReceipt, transition } from '../return.mjs'
+import { fresh, stores, testReceipt, transition } from '../return.mjs'
 import harborProof, { parkProof } from '../stellar/proof.mjs'
 import { buildSettlement } from '../stellar/settlement.mjs'
 import { authorizeReturn, buildUnsignedTransaction, planPayout, prepareReturn } from '../stellar/testnet.mjs'
 
 const records = JSON.parse(await readFile(new URL('../stellar/recorded.json', import.meta.url), 'utf8'))
 
-function prepareRecordedPayout(proof, input) {
+function checkPayoutDestinations(proof, input) {
   const recorded = label => TransactionBuilder.fromXDR(
     records[proof.transactions[label].hash].envelope_xdr, Networks.TESTNET)
   const [guest,b,c,harbor,park] = recorded('accounts').operations.map(({destination}) => ({
@@ -35,6 +35,13 @@ function prepareRecordedPayout(proof, input) {
   assert.equal(fee.destination,input?.bin === 'C' ? park.publicKey() : harbor.publicKey())
   assert.equal(other.publicKey(),recorded('duplicate').source)
   assert.equal(alternate.publicKey(),recorded('duplicate').operations[2].destination)
+  assert.equal(tx.source,original.source)
+  assert.equal(fee.destination,original.operations[2].destination)
+  return tx
+}
+
+function prepareRecordedPayout(proof, input) {
+  const tx = checkPayoutDestinations(proof,input)
   assert.equal(Buffer.from(tx.memo.value).toString(),proof.memo ?? proof.rentalId)
   assert.equal(Buffer.from(tx.hash()).toString('hex'),proof.transactions.settlement.hash)
 }
@@ -67,6 +74,25 @@ test('a reviewed Park return exports the memo, claimant and both payments of the
   const input = JSON.parse(JSON.stringify(testReceipt(state)))
   assert.deepEqual(input,parkProof.receipt)
   prepareRecordedPayout(parkProof,input)
+})
+
+test('a corrected receipt selects the collector and fee destination of the second café', () => {
+  const { rentalId, ref } = parkProof.receipt
+  const confirmedAt = Number.parseInt(ref,36)
+  for (const [fromBin,bin,proof] of [['B','C',parkProof],['C','B',harborProof]]) {
+    const labels = { role:'collector', bin, code:'CUP-07' }
+    const events = [
+      {type:'choose',bin:fromBin}, {type:'scan',code:stores[fromBin].code},
+      {type:'scan',code:labels.code}, {type:'drop'}, {type:'compare',bin,code:labels.code},
+      {type:'correct',...labels,fromBin,binCode:stores[bin].code},
+      {type:'verify',...labels,xdr:buildSettlement({rentalId,bin}).xdr}
+    ]
+    const state = events.reduce((s,e) => transition(s,{...e,rentalId},confirmedAt),fresh(rentalId))
+    const input = testReceipt(state)
+    assert.deepEqual(input,{...parkProof.receipt,bin})
+    const tx = checkPayoutDestinations(proof,input)
+    assert.equal(Buffer.from(tx.memo.value).toString(),rentalId + ':' + bin + ref)
+  }
 })
 
 test('the default Harbor run keeps its original rental memo and payout', () => {

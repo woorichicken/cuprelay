@@ -22,12 +22,16 @@ function comparison(){
 function reviewTrail(s,bin){
   if(!s.repeats&&!s.conflicts&&!s.holdReason&&!s.foundAt&&!s.checks)return ''
   const row=(what,when,kind='')=>'<li class="'+kind+'"><b>'+what+'</b><span>'+when+'</span></li>'
-  const rows=[row(bin.name,'First report')]
+  const first=stores[s.firstBin]??bin
+  const rows=[row(first.name,'First report',s.firstBin&&first!==bin?'not-counted':'')]
   if(s.holdReason==='labels')rows.push(row(s.labelErrors+' label mismatches','At drop-off'))
-  if(s.repeats)rows.push(row(s.repeats+' repeat'+(s.repeats===1?'':'s')+' at this bin',reportDelay(s.droppedAt,s.repeatAt)))
+  if(s.repeats)rows.push(row(s.repeats+' repeat'+(s.repeats===1?'':'s')+' at one bin',reportDelay(s.droppedAt,s.repeatAt)))
   if(s.conflicts&&stores[s.conflictBin]){
     const settled=s.reviewed&&s.step==='receipt'
-    rows.push(row(stores[s.conflictBin].name,settled?'Not counted · 0 XLM':'Also reported · '+reportDelay(s.droppedAt,s.conflictAt).toLowerCase(),settled?'not-counted':'waiting'))
+    const second=first===bin?stores[s.conflictBin]:bin
+    rows.push(row(second.name,s.conflicts>1?'Also reported':'Also reported · '+reportDelay(s.droppedAt,s.conflictAt).toLowerCase(),settled?(second===bin?'':'not-counted'):'waiting'))
+    if(s.correctedFrom&&s.reviewed)rows.push(row('Pickup corrected',stores[s.correctedFrom].name.split(' ')[0]+' → '+bin.name.split(' ')[0]))
+    if(settled)rows.push(row(stores[s.conflictBin].name,'No pickup fee · 0 XLM','not-counted'))
   }
   if(s.reviewed)rows.push(row('Cup located',bin.code))
   if(s.foundAt&&!s.reviewed)rows.push(row('Missing cup found',s.step==='receipt'?'Codes matched':'Recheck required',s.step==='receipt'?'':'waiting'))
@@ -83,17 +87,22 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance,c
     },
     hold(){
       const title=s.holdReason==='labels'?'Labels need a second look':s.holdReason==='repeats'?'Repeated returns at one bin':'Two bins. One cup.'
-      const intro=s.holdReason==='conflict'?'Both cafés reported the same QR code. The collector must find the cup.':'Both payments are on hold. Check for cup 07 inside the original bin at '+bin.name+'.'
+      const alternate=s.holdReason==='conflict'&&stores[s.conflictBin]
+      const intro=alternate?'Both cafés scanned the same QR. Where did the collector find cup 07?':'Both payments are on hold. Check for cup 07 inside the bin at '+bin.name+'.'
+      const choice=alternate?'<div class="bin-choice" role="group" aria-label="Where did you find cup 07?">'+
+        '<button id="listedBin" aria-pressed="true">'+bin.name+'</button>'+
+        '<button id="alternateBin" aria-pressed="false">'+alternate.name+'</button></div>':''
       const body='<div class="totals held-totals"><small>ON HOLD · 0 PAID</small><p>10 XLM refund · 1 XLM pickup fee</p></div>'+reviewTrail(s,bin)+
-        '<div class="pick"><small>SIMULATED PICKUP · '+bin.name+'</small><p>Look inside the original bin. If you find cup 07, match both labels below.</p>'+
-        '<label for="reviewBin">Original bin · sample prefilled</label><input id="reviewBin" value="'+bin.code+'" maxlength="28" autocomplete="off">'+
+        '<div class="pick"><small>SIMULATED PICKUP</small>'+choice+
+        '<p id="reviewNote" role="status">Check the cup and bin labels at '+bin.name+'.</p>'+
+        '<label for="reviewBin">Bin · sample prefilled</label><input id="reviewBin" value="'+bin.code+'" maxlength="28" autocomplete="off">'+
         '<label for="reviewCup">Cup · sample prefilled</label><input id="reviewCup" value="CUP-07" maxlength="28" autocomplete="off"></div>'+
         action('resolve','Demo · Found cup 07 in this bin')+action('missing','Report missing cup',true)
       return {title,intro,body}
     },
     collect(){
-      const title='Check the collected cup'
-      const intro='9 AM at '+bin.name+'. '+(s.reviewed?'Labels matched. Scan the cup to simulate the 10 XLM refund and 1 XLM pickup fee.':'Only scan the cup you found inside this bin.')
+      const title=s.correctedFrom?'Pickup at '+bin.name:'Check the collected cup'
+      const intro=s.correctedFrom?'Both payments are still on hold. Scan cup 07 at '+bin.name+' to confirm the new pickup.':'9 AM at '+bin.name+'. '+(s.reviewed?'Labels matched. Scan the cup to simulate the 10 XLM refund and 1 XLM pickup fee.':'Only scan the cup you found inside this bin.')
       const body='<div class="pick"><small>MORNING PICKUP · '+(s.reviewed?'LABELS CHECKED · 0 PAID':'1 EXPECTED · 0 MATCHED')+'</small><label for="collectorBin">Collected bin label · sample prefilled</label><input id="collectorBin" value="'+bin.code+'"></div>'+scanner(false,true)+action('missing','Report missing cup',true)+reviewTrail(s,bin)+comparison()+'<details><summary>Demo controls</summary>'+action('wrongFee','Try paying the other café',true)+action('failFee','Test a failed café payment',true)+'</details>'
       return {title,intro,body}
     },
@@ -109,7 +118,7 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance,c
       const body='<div class="totals deadline-refund"><small>SIMULATED · NO PICKUP SETTLED</small>'+
         '<p>Guest refund <b>+'+s.guest+' XLM</b></p><p>Café pickup fee <b>'+s.cafe+' XLM</b></p>'+
         '<p>Fee returned to Loop <b>+'+s.loop+' XLM</b></p></div>'+
-        '<p class="fine">Cup 07 · First reported at '+bin.name+' · Demo clock advanced to day '+deadlineDays+'.</p>'+
+        '<p class="fine">Cup 07 · First reported at '+(stores[s.firstBin]??bin).name+' · Demo clock advanced to day '+deadlineDays+'.</p>'+
         '<a class="sub" href="#pickups">Café pickups</a>'+
         (cloud?'<a class="sub" href="#recovery">See the separate testnet example →</a>':'')
       return {title,intro,body}
@@ -117,7 +126,10 @@ export function screen(s,bin,{action,scanner,locations,position,formatDistance,c
     receipt(){
       const title=s.checks?'Already returned':s.conflicts?'One deposit settled':'One return. Two payouts.'
       const intro=s.checks?'Additional payment +0. The original receipt is unchanged.':s.conflicts&&stores[s.conflictBin]?'The collector found cup 07 at '+bin.name+'. '+stores[s.conflictBin].name+' gets 0 XLM.':'The guest gets the full deposit. '+bin.name+' earns the collection fee from Loop Coffee.'
-      const body=totals+reviewTrail(s,bin)+'<p class="fine">11 XLM total · No funds moved</p><div class="pair"><a class="sub" href="#pickups">Café pickups</a>'+action('retry','Scan the same cup again',true)+'</div><details><summary id="inspect">Inspect unsigned Stellar draft</summary><p>Unsigned testnet preview · No transaction submitted. The sample time window has expired.</p><p>Memo '+s.rentalId+' · 1 cup matched</p><div class="proof" id="proof"></div><details><summary>Raw envelope and payment fields</summary><pre id="xdr">Loading preview…</pre><button id="copy" class="sub">Copy unsigned XDR</button></details></details><p class="fine">Pilot plan · The collector washes the cup and sends it back to Loop on the next route. The pickup fee is meant to cover both steps.</p>'
+      const handoff=s.conflicts?'<div class="settle-story"><small>FROM CUP TO PAYMENT · SIMULATION</small>'+
+        '<p><b>Pickup</b> Cup 07 matched <strong>'+bin.code+'</strong>.</p>'+
+        '<p><b>Stellar</b> Loop and '+bin.name+' would sign together. Once Stellar pays out the 11 XLM, the other café cannot claim it again.</p></div>':''
+      const body=totals+handoff+reviewTrail(s,bin)+'<p class="fine">11 XLM total · No funds moved</p><div class="pair"><a class="sub" href="#pickups">Café pickups</a>'+action('retry','Scan the same cup again',true)+'</div><details><summary id="inspect">Inspect unsigned Stellar draft</summary><p>Unsigned testnet preview · No transaction submitted. The sample time window has expired.</p><p>Memo '+s.rentalId+' · 1 cup matched</p><div class="proof" id="proof"></div><details><summary>Raw envelope and payment fields</summary><pre id="xdr">Loading preview…</pre><button id="copy" class="sub">Copy unsigned XDR</button></details></details><p class="fine">Pilot plan · The collector washes the cup and sends it back to Loop on the next route. The pickup fee is meant to cover both steps.</p>'
       return {title,intro,body}
     }
   }

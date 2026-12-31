@@ -287,3 +287,25 @@ test('The local desk records both sample reports or neither',()=>{
     assert.deepEqual(ledger.post(event),saved)
   }finally{ledger.close()}
 })
+
+test('a corrected pickup survives restart and uses the same deposit', t => {
+  const file = temporaryFile(t)
+  const start = openLedger(file)
+  const event = {rentalId:first, role:'collector', bin:'B', code:'CUP-07'}
+  try {
+    start.post({rentalId:first, type:'sampleReports'})
+    start.post({...event, type:'correct', fromBin:'C', binCode:stores.B.code})
+  } finally {
+    start.close()
+  }
+  const ledger = openLedger(file)
+  t.after(ledger.close)
+  const old = verify(first,'C')
+  const stale = ledger.post(old).state
+  assert.deepEqual([stale.firstBin,stale.bin,stale.guest,stale.cafe],['C','B',0,0])
+  assert.equal(ledger.post({...old, bin:'B'}).state.step,'collect')
+  assert.equal(buildSettlement({rentalId:first,bin:'B'}).balanceId,buildSettlement({rentalId:first,bin:'C'}).balanceId)
+  const paid = ledger.post(verify(first,'B')).state
+  assert.deepEqual([paid.step,paid.bin,paid.guest,paid.cafe],['receipt','B',10,1])
+  assert.deepEqual(ledger.post(old).state,{...paid,checks:1})
+})
