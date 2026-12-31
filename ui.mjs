@@ -225,6 +225,7 @@ async function refresh(event, quiet = false, demo = '', readOnly = false) {
   }
   try {
     let snapshot = await loadRecord(event)
+    if (event?.type === 'reset' && linkedRental === event.rentalId) setLinkedRental(null)
     if (
       !stale() &&
       demo &&
@@ -241,8 +242,7 @@ async function refresh(event, quiet = false, demo = '', readOnly = false) {
     if (shared) {
       past = snapshot.history
       if (cloud && linkedRental) {
-        if (event?.type === 'reset' && linkedRental === event.rentalId) setLinkedRental(null)
-        else if (linkedRental !== next.rentalId || !next.droppedAt) {
+        if (linkedRental !== next.rentalId || !next.droppedAt) {
           stopCamera()
           $(page).innerHTML = html`
             <header class="page-head"><h1>Pickup link expired</h1></header>
@@ -273,7 +273,7 @@ async function refresh(event, quiet = false, demo = '', readOnly = false) {
     if (page === 'desk') render(note)
     else showRecords()
     if (!quiet) window.scrollTo(0, 0)
-    if (page === 'desk' && demo && !linkedRental) showDemoOptions(demo)
+    if (page === 'desk' && demo) showDemoOptions(demo)
   } catch {
     if (stale()) return
     if (quiet && $(page).querySelector('.top,.page-head')) {
