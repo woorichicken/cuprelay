@@ -17,9 +17,9 @@ A collector checks the physical cup. Loop checks who should get paid before sign
 
 Choose **Try both reports → Demo · Found cup 07 in this bin → Scan collected cup · sample**. The desk records Park first and Harbor second, holds both payments, then credits the guest 10 XLM and Park 1 after the simulated pickup. Harbor gets zero. Scan again to check that the total stays at 11. On the Stellar panel, select each café in turn and choose **Verify on Stellar**. The two recorded experiments use separate deposits. Within each experiment both cafés claim the same balance.
 
-**What if the copied code was reported first?** Run this checkout locally, choose **Try both reports → Harbor Coffee → Demo · Confirm at Harbor**. The collector checks the bin label and cup 07. Both credits stay at zero. Choose **Scan collected cup · sample**. The receipt keeps Park’s first report but shows Harbor earning 1 XLM and the guest getting 10. A second scan adds zero. Try Park on a new rental to see the opposite outcome.
+**What if the copied code was reported first?** On a new rental, choose **Try both reports → Harbor Coffee → Demo · Confirm at Harbor**. The collector checks the bin label and cup 07. Both credits stay at zero. Choose **Scan collected cup · sample**. The receipt keeps Park’s first report but shows Harbor earning 1 XLM and the guest getting 10. A second scan adds zero. Try Park on a new rental to see the opposite outcome.
 
-In the local demo, open **Show saved transaction IDs** on the disputed receipt. The saved test corresponds to the café you selected. Switching cafés on a new rental shows the other test, which used a different deposit. Neither action sends a transaction.
+Open **Show saved transaction IDs** on the disputed receipt. The saved test corresponds to the café you selected. Switching cafés on a new rental shows the other test, which used a different deposit. Neither action sends a transaction.
 
 **What if nobody picks up the cup?** Open https://cuprelay.solhun.com/#recovery and choose **Try the 14-day demo → Demo · Skip to deadline** on a fresh rental. The guest gets 10 XLM back, the collector gets zero and Loop recovers its unused 1 XLM. The 14 days are an example policy. The button advances a simulated clock.
 
