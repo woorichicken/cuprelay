@@ -1,29 +1,48 @@
 const rail = document.querySelector('.rail')
 const desk = document.getElementById('desk')
 const screenLabels = {
-  recovery: 'Deadline guide', recovered: 'Deadline refund',
-  home: 'Overview', guide: 'Test guide', testnet: 'Stellar testnet', find: 'Find a bin', scan: 'Scan labels',
-  drop: 'Drop-off', pending: 'Waiting for pickup', pickup: 'Pickup', review: 'Review a return',
-  receipt: 'Receipt', pickups: 'Café pickups', costs: 'Pickup costs', return: 'Return a cup'
+  recovery: 'Deadline guide',
+  recovered: 'Deadline refund',
+  home: 'Overview',
+  guide: 'Test guide',
+  testnet: 'Stellar testnet',
+  find: 'Find a bin',
+  scan: 'Scan labels',
+  drop: 'Drop-off',
+  pending: 'Waiting for pickup',
+  pickup: 'Pickup',
+  review: 'Review a return',
+  receipt: 'Receipt',
+  pickups: 'Café pickups',
+  costs: 'Pickup costs',
+  return: 'Return a cup',
 }
 
 function currentScreen() {
   if (!desk.hidden) {
     if (desk.querySelector('.deadline-refund')) return 'recovered'
     for (const [id, screen] of [
-      ['retry','receipt'], ['resolve','review'], ['found','review'], ['verify','pickup'],
-      ['collect','pending'], ['drop','drop'], ['manual','scan'], ['search','find']
-    ]) if (desk.querySelector('#'+id)) return screen
+      ['retry', 'receipt'],
+      ['resolve', 'review'],
+      ['found', 'review'],
+      ['verify', 'pickup'],
+      ['collect', 'pending'],
+      ['drop', 'drop'],
+      ['manual', 'scan'],
+      ['search', 'find'],
+    ])
+      if (desk.querySelector('#' + id)) return screen
     return 'return'
   }
   if (!document.getElementById('records').hidden) return 'pickups'
   if (!document.getElementById('fees').hidden) return 'costs'
-  const panels = ['recovery', 'testnet', 'guide'].map(id => document.getElementById(id))
+  const panels = ['recovery', 'testnet', 'guide']
+    .map(id => document.getElementById(id))
     .filter(panel => panel?.open)
     .map(panel => ({ id: panel.id, rect: panel.getBoundingClientRect() }))
-    .filter(({rect}) => rect.bottom > 0 && rect.top < innerHeight)
-    .sort((a,b) => {
-      const visible = rect => Math.min(innerHeight,rect.bottom) - Math.max(0,rect.top)
+    .filter(({ rect }) => rect.bottom > 0 && rect.top < innerHeight)
+    .sort((a, b) => {
+      const visible = rect => Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top)
       return visible(b.rect) - visible(a.rect)
     })
   return panels[0]?.id ?? 'home'
@@ -36,11 +55,12 @@ function installFeedback() {
   open.setAttribute('aria-label', 'Give feedback')
   open.setAttribute('aria-haspopup', 'dialog')
   open.dataset.name = 'Feedback'
-  open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 12h5"/></svg>'
+  open.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z"/><path d="M8 9h8M8 12h5"/></svg>'
   rail.append(open)
   const dialog = document.createElement('dialog')
   dialog.id = 'feedback-dialog'
-  dialog.setAttribute('aria-labelledby','feedback-title')
+  dialog.setAttribute('aria-labelledby', 'feedback-title')
   dialog.innerHTML = `
     <div class="feedback-head"><b id="feedback-screen"></b>
       <button type="button" class="sub" id="feedback-close">Close</button>
@@ -64,7 +84,8 @@ function installFeedback() {
   const test = dialog.querySelector('#feedback-test')
   const status = dialog.querySelector('#feedback-status')
   const sent = new Set()
-  let screen, busy = false
+  let screen,
+    busy = false
 
   open.addEventListener('click', () => {
     screen = currentScreen()
@@ -75,7 +96,9 @@ function installFeedback() {
     dialog.showModal()
   })
   close.addEventListener('click', () => dialog.close())
-  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault() })
+  dialog.addEventListener('cancel', event => {
+    if (busy) event.preventDefault()
+  })
 
   async function send(vote) {
     if (busy || sent.has(screen)) return
@@ -84,9 +107,13 @@ function installFeedback() {
     status.textContent = 'Sending…'
     try {
       const response = await fetch('/api/feedback', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ screen, vote }), credentials: 'omit', referrerPolicy: 'no-referrer',
-        redirect: 'error', signal: AbortSignal.timeout(8000)
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ screen, vote }),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
       })
       if (!response.ok || (await response.json()).saved !== true) throw Error()
       if (vote === 'verify') status.textContent = 'Delivery confirmed. No vote recorded.'

@@ -11,13 +11,20 @@ export async function readSettlement(bin = 'B', signal) {
   const sample = samples[bin]
   const timeout = AbortSignal.timeout(12000)
   const res = await fetch(bin === 'C' ? '/api/proof?bin=C' : '/api/proof', {
-    cache:'no-store', credentials:'omit', redirect:'error',
-    signal: signal && AbortSignal.any ? AbortSignal.any([signal, timeout]) : timeout
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: signal && AbortSignal.any ? AbortSignal.any([signal, timeout]) : timeout,
   })
   const data = await res.json()
   const expected = sample.transactions.settlement
-  if (!res.ok || data.hash !== expected.hash || data.ledger !== expected.ledger ||
-      data.balanceId !== sample.balanceId) throw Error('Unverified testnet result')
+  if (
+    !res.ok ||
+    data.hash !== expected.hash ||
+    data.ledger !== expected.ledger ||
+    data.balanceId !== sample.balanceId
+  )
+    throw Error('Unverified testnet result')
   return { ...data, duplicate: sample.transactions.duplicate }
 }
 
@@ -82,13 +89,20 @@ function installExamples() {
       transactionStep(transactions.deposit, 'Loop locked 11 test XLM for either café.'),
       transactionStep(transactions.rollback, 'The fee failed. Both payments rolled back.'),
       transactionStep(transactions.settlement, 'Paid once · Guest +10, ' + cafe + ' +1.'),
-      transactionStep(transactions.duplicate, other + ' +0 · Stellar rejected the second claim. ' + cafe + ' had already used this balance.')
+      transactionStep(
+        transactions.duplicate,
+        other +
+          ' +0 · Stellar rejected the second claim. ' +
+          cafe +
+          ' had already used this balance.',
+      ),
     )
     details.querySelector('code').textContent = balanceId
     const [paid, rejected] = details.querySelectorAll('a')
     paid.href = transactionUrl + transactions.settlement.hash + '/operations'
     rejected.href = transactionUrl + transactions.duplicate.hash + '/operations?include_failed=true'
-    details.querySelector('pre').textContent = 'npm run testnet:verify' + (bin === 'C' ? ' -- --park' : '')
+    details.querySelector('pre').textContent =
+      'npm run testnet:verify' + (bin === 'C' ? ' -- --park' : '')
   }
 
   button.onclick = async () => {
@@ -98,10 +112,21 @@ function installExamples() {
     showStatus('checking', cafe + ' · Checking four records and both claims…')
     try {
       const { ledger } = await readSettlement(selected, signal)
-      if (!signal.aborted) showStatus('verified', 'Verified on Stellar testnet · ' + cafe + ' · Ledger ' + ledger +
-        '. Two accounts tried to claim one balance. Only one 10 + 1 payout succeeded.')
+      if (!signal.aborted)
+        showStatus(
+          'verified',
+          'Verified on Stellar testnet · ' +
+            cafe +
+            ' · Ledger ' +
+            ledger +
+            '. Two accounts tried to claim one balance. Only one 10 + 1 payout succeeded.',
+        )
     } catch {
-      if (!signal.aborted) showStatus('unavailable', cafe + ' · Live check failed. Only the saved example is shown. Try again.')
+      if (!signal.aborted)
+        showStatus(
+          'unavailable',
+          cafe + ' · Live check failed. Only the saved example is shown. Try again.',
+        )
     }
   }
   select('B')
@@ -113,33 +138,47 @@ function installRecovery() {
   const { deadline, transactions: tx } = timed
   const button = document.getElementById('verifyDeadline')
   const status = document.getElementById('deadlineStatus')
-  const utc = date => date.toISOString().replace('T',' ').slice(0,19)+' UTC'
+  const utc = date => date.toISOString().replace('T', ' ').slice(0, 19) + ' UTC'
   document.getElementById('cutoff').textContent = 'Test cutoff · ' + utc(new Date(deadline * 1000))
-  document.getElementById('deadlineSteps').replaceChildren(
-    transactionStep(tx.funding, 'Two rentals funded · 10 + 1 XLM each.'),
-    transactionStep(tx.early, 'Too soon · The guest could not claim yet.'),
-    transactionStep(tx.late, 'Too late · Park could no longer claim.'),
-    transactionStep(tx.refund, 'Guest +10 · No café signature.'),
-    transactionStep(tx.returnFee, 'Loop reclaimed its unused 1 XLM.'),
-    transactionStep(tx.duplicate, 'Second refund refused · No extra payment.')
-  )
+  document
+    .getElementById('deadlineSteps')
+    .replaceChildren(
+      transactionStep(tx.funding, 'Two rentals funded · 10 + 1 XLM each.'),
+      transactionStep(tx.early, 'Too soon · The guest could not claim yet.'),
+      transactionStep(tx.late, 'Too late · Park could no longer claim.'),
+      transactionStep(tx.refund, 'Guest +10 · No café signature.'),
+      transactionStep(tx.returnFee, 'Loop reclaimed its unused 1 XLM.'),
+      transactionStep(tx.duplicate, 'Second refund refused · No extra payment.'),
+    )
   button.onclick = async () => {
     button.disabled = true
     status.dataset.state = 'checking'
     status.textContent = 'Checking six transaction records…'
     try {
-      const response = await fetch('/api/recovery',{redirect:'error',cache:'no-store',
-        credentials:'omit',signal:AbortSignal.timeout(15000)})
+      const response = await fetch('/api/recovery', {
+        redirect: 'error',
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: AbortSignal.timeout(15000),
+      })
       const data = await response.json()
       const close = new Date(data.closedAt)
-      if (!response.ok || data.hash !== tx.refund.hash || data.deadline !== deadline ||
-          !Number.isFinite(close.getTime()) || close.getTime() < deadline * 1000) throw Error()
-      status.textContent = 'Stellar testnet matched · Guest claimed 10 XLM on '+utc(close)+'.'
+      if (
+        !response.ok ||
+        data.hash !== tx.refund.hash ||
+        data.deadline !== deadline ||
+        !Number.isFinite(close.getTime()) ||
+        close.getTime() < deadline * 1000
+      )
+        throw Error()
+      status.textContent = 'Stellar testnet matched · Guest claimed 10 XLM on ' + utc(close) + '.'
       status.dataset.state = 'verified'
     } catch {
       status.dataset.state = 'unavailable'
       status.textContent = 'Live check unavailable. Showing saved references only.'
-    } finally { button.disabled = false }
+    } finally {
+      button.disabled = false
+    }
   }
 }
 installRecovery()
@@ -172,15 +211,25 @@ export function attachReplay(box, state) {
       const result = JSON.parse(await selected.text())
       if (picker.files[0] !== selected) return
       const tx = result.transactions.settlement
-      if (result.network !== 'TESTNET' || result.rentalId !== input.rentalId ||
-          receiptMemo(result.receipt) !== memo || result.memo !== memo ||
-          tx.success !== true || typeof tx.hash !== 'string' || !/^[a-f0-9]{64}$/.test(tx.hash)) throw Error()
+      if (
+        result.network !== 'TESTNET' ||
+        result.rentalId !== input.rentalId ||
+        receiptMemo(result.receipt) !== memo ||
+        result.memo !== memo ||
+        tx.success !== true ||
+        typeof tx.hash !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(tx.hash)
+      )
+        throw Error()
       const link = document.createElement('a')
       link.href = transactionUrl + tx.hash
       link.target = '_blank'
       link.rel = 'noreferrer'
       link.textContent = 'Open testnet transaction ' + tx.hash + ' ↗'
-      output.textContent = 'Local file matches this return. Check the memo ' + memo + ' on Stellar. Use testnet:verify for signature checks. '
+      output.textContent =
+        'Local file matches this return. Check the memo ' +
+        memo +
+        ' on Stellar. Use testnet:verify for signature checks. '
       output.append(link)
     } catch {
       output.textContent = 'Choose the testnet result for this exact return.'

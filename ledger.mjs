@@ -13,7 +13,9 @@ export function openLedger(file) {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA busy_timeout = 3000; PRAGMA synchronous = FULL; BEGIN IMMEDIATE')
   try {
-    const schema = db.prepare("SELECT sql FROM sqlite_schema WHERE type='table' AND name='rentals'").get()
+    const schema = db
+      .prepare("SELECT sql FROM sqlite_schema WHERE type='table' AND name='rentals'")
+      .get()
     const upgrade = schema?.sql.includes("json_extract(snapshot, '$.step') = 'receipt'")
     if (upgrade) db.exec('ALTER TABLE rentals RENAME TO rentals_before_deadline')
     db.exec(`CREATE TABLE IF NOT EXISTS rentals (
@@ -22,11 +24,14 @@ export function openLedger(file) {
       closed_balance TEXT UNIQUE,
       CHECK ((closed_balance IS NOT NULL) = (json_extract(snapshot, '$.step') IN ('receipt','recovered')))
     )`)
-    if (upgrade) db.exec(`
+    if (upgrade)
+      db.exec(`
       INSERT INTO rentals SELECT number, snapshot, closed_balance FROM rentals_before_deadline;
       DROP TABLE rentals_before_deadline;
     `)
-    db.prepare('INSERT OR IGNORE INTO rentals (number, snapshot) VALUES (1, ?)').run(JSON.stringify(fresh()))
+    db.prepare('INSERT OR IGNORE INTO rentals (number, snapshot) VALUES (1, ?)').run(
+      JSON.stringify(fresh()),
+    )
     db.exec('COMMIT')
   } catch (error) {
     db.exec('ROLLBACK')

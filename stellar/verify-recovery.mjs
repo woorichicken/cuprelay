@@ -9,7 +9,7 @@ const failures = {
   early: { 0: 'claimClaimableBalanceCannotClaim' },
   late: { 0: 'claimClaimableBalanceCannotClaim' },
   duplicate: { 0: 'claimClaimableBalanceDoesNotExist' },
-  alreadyPaid: { 0: 'claimClaimableBalanceDoesNotExist' }
+  alreadyPaid: { 0: 'claimClaimableBalanceDoesNotExist' },
 }
 const asset = Asset.native()
 const relayWindow = 600
@@ -43,14 +43,18 @@ async function readRun(proof, read) {
   assert.ok(Number.isSafeInteger(proof.deadline) && proof.deadline > 0)
   assert.deepEqual(Object.keys(proof.transactions).sort(), [...phases].sort())
   const transactions = {}
-  let ledger = 0, closed = 0
+  let ledger = 0,
+    closed = 0
   for (const label of phases) {
     const ref = proof.transactions[label]
     assert.match(ref.hash, /^[a-f0-9]{64}$/)
     assert.equal(ref.success, !failures[label])
     if (ref.expected !== undefined) {
       assert.ok(failures[label])
-      assert.equal(ref.expected, ['early', 'late'].includes(label) ? 'op_cannot_claim' : 'op_does_not_exist')
+      assert.equal(
+        ref.expected,
+        ['early', 'late'].includes(label) ? 'op_cannot_claim' : 'op_does_not_exist',
+      )
     }
     const row = await read(ref.hash)
     assert.ok(row, 'Missing recovery transaction ' + label)
@@ -77,10 +81,15 @@ async function readRun(proof, read) {
 function checkTransaction(tx, source, additionalSigners, expected) {
   assert.equal(tx.source, source)
   checkSignatures(tx, [source, ...additionalSigners], {
-    requireHint: true, message: 'Invalid recovery signature'
+    requireHint: true,
+    message: 'Invalid recovery signature',
   })
   const encoded = op => op.toXDR('base64')
-  assert.deepEqual(tx.toEnvelope().v1.tx.operations.map(encoded), expected.map(encoded), 'Unexpected recovery operations')
+  assert.deepEqual(
+    tx.toEnvelope().v1.tx.operations.map(encoded),
+    expected.map(encoded),
+    'Unexpected recovery operations',
+  )
 }
 
 export async function verifyRecovery(proof, read) {
@@ -90,28 +99,57 @@ export async function verifyRecovery(proof, read) {
   assert.equal(accounts.length, 6)
   assert.equal(new Set([loop, ...accounts]).size, 7)
   const [guest, b, c, harbor, , relay] = accounts
-  checkTransaction(tx.accounts, loop, [], accounts.map(destination =>
-    Operation.createAccount({ destination, startingBalance: '40' })))
-  checkTransaction(tx.approval, loop, [b, c], [b, c].map(source => Operation.setOptions({
-    source, masterWeight: 1, lowThreshold: 2, medThreshold: 2, highThreshold: 2,
-    signer: { ed25519PublicKey: loop, weight: 1 }
-  })))
+  checkTransaction(
+    tx.accounts,
+    loop,
+    [],
+    accounts.map(destination => Operation.createAccount({ destination, startingBalance: '40' })),
+  )
+  checkTransaction(
+    tx.approval,
+    loop,
+    [b, c],
+    [b, c].map(source =>
+      Operation.setOptions({
+        source,
+        masterWeight: 1,
+        lowThreshold: 2,
+        medThreshold: 2,
+        highThreshold: 2,
+        signer: { ed25519PublicKey: loop, weight: 1 },
+      }),
+    ),
+  )
 
   const before = Claimant.predicateBeforeAbsoluteTime(String(proof.deadline))
   const after = Claimant.predicateNot(before)
-  checkTransaction(tx.funding, loop, [guest], [guest, loop, guest, loop].map(owner =>
-    Operation.createClaimableBalance({
-      asset, amount: owner === guest ? '10' : '1', source: owner === guest ? guest : undefined,
-      claimants: [new Claimant(b, before), new Claimant(c, before), new Claimant(owner, after)]
-    })))
+  checkTransaction(
+    tx.funding,
+    loop,
+    [guest],
+    [guest, loop, guest, loop].map(owner =>
+      Operation.createClaimableBalance({
+        asset,
+        amount: owner === guest ? '10' : '1',
+        source: owner === guest ? guest : undefined,
+        claimants: [new Claimant(b, before), new Claimant(c, before), new Claimant(owner, after)],
+      }),
+    ),
+  )
   const balanceIds = tx.funding.operations.map((_, i) => tx.funding.getClaimableBalanceId(i))
   const [paid, paidFee, pending, pendingFee] = balanceIds
   const claim = (balanceId, source) => Operation.claimClaimableBalance({ balanceId, source })
-  checkTransaction(tx.settlement, b, [loop], [
-    claim(paid), claim(paidFee),
-    Operation.payment({ asset, amount: '10', destination: guest }),
-    Operation.payment({ asset, amount: '1', destination: harbor })
-  ])
+  checkTransaction(
+    tx.settlement,
+    b,
+    [loop],
+    [
+      claim(paid),
+      claim(paidFee),
+      Operation.payment({ asset, amount: '10', destination: guest }),
+      Operation.payment({ asset, amount: '1', destination: harbor }),
+    ],
+  )
   checkTransaction(tx.early, guest, [], [claim(pending)])
   checkTransaction(tx.late, c, [loop], [claim(pending)])
   checkTransaction(tx.refund, relay, [guest], [claim(pending, guest)])

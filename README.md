@@ -190,6 +190,8 @@ npm test
 
 The tests cover pickup costs and shared trips, QR matching, expiration, two competing claims, a missing cup, interrupted writes, concurrent requests and restart. They use temporary databases. No live wallet or payment service is involved.
 
+The sample cup, cafés and amounts live in [rental-config.mjs](rental-config.mjs). Markup is built with a small [template helper](html.mjs). `npx prettier@3 --check .` uses the settings in this repository.
+
 ### Verify the transaction format
 
 The optional check uses the official Stellar JavaScript SDK 17.4.0. This check and the testnet commands use the development dependency. Install the versions in the lockfile and run it from the repository root.

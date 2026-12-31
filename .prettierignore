@@ -1,0 +1,7 @@
+*.md
+*.html
+*.json
+*.jsonc
+*.css
+public/
+dist/

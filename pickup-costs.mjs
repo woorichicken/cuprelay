@@ -5,7 +5,12 @@ function pickupTarget(contribution, cost) {
 }
 
 export function pickupCosts({ cups, fee, wash, trip }) {
-  for (const [value, min, max] of [[cups, 1, 10000], [fee, 0, 1100000], [wash, 0, 100000], [trip, 0, 1000000]]) {
+  for (const [value, min, max] of [
+    [cups, 1, 10000],
+    [fee, 0, 1100000],
+    [wash, 0, 100000],
+    [trip, 0, 1000000],
+  ]) {
     if (!Number.isSafeInteger(value) || value < min || value > max) return null
   }
   const contribution = fee - wash
@@ -17,6 +22,6 @@ export function pickupCosts({ cups, fee, wash, trip }) {
     minimum: wash + Math.ceil(trip / cups),
     share,
     split: pickupTarget(contribution, share),
-    rounded: trip % 2 !== 0
+    rounded: trip % 2 !== 0,
   }
 }

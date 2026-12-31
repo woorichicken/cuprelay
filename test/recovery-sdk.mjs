@@ -5,7 +5,9 @@ import { xdr } from '@stellar/stellar-sdk'
 import proof from '../stellar/recovery-proof.mjs'
 import { verifyRecovery } from '../stellar/verify-recovery.mjs'
 
-const records = JSON.parse(await readFile(new URL('../stellar/recovery-recorded.json', import.meta.url), 'utf8'))
+const records = JSON.parse(
+  await readFile(new URL('../stellar/recovery-recorded.json', import.meta.url), 'utf8'),
+)
 const hashes = Object.values(proof.transactions).map(ref => ref.hash)
 const verify = (input = proof, data = records) => verifyRecovery(input, async hash => data[hash])
 const row = label => records[proof.transactions[label].hash]
@@ -30,8 +32,14 @@ test('two rentals, four balances and ten signed transactions match the recovery 
 
 test('the deadline separates the two claim windows, including the exact cutoff', async () => {
   const at = seconds => new Date(seconds * 1000).toISOString()
-  await assert.rejects(verify(proof, replace('early', { created_at: at(proof.deadline) })), /early deadline/)
-  await assert.rejects(verify(proof, replace('late', { created_at: at(proof.deadline - 1) })), /late deadline/)
+  await assert.rejects(
+    verify(proof, replace('early', { created_at: at(proof.deadline) })),
+    /early deadline/,
+  )
+  await assert.rejects(
+    verify(proof, replace('late', { created_at: at(proof.deadline - 1) })),
+    /late deadline/,
+  )
   await verify(proof, replace('late', { created_at: at(proof.deadline) }))
   await assert.rejects(verify({ ...proof, deadline: proof.deadline + 1 }))
 })
@@ -48,15 +56,18 @@ test('a missing record, a different network or the wrong fee cannot pass', async
 
 test('changing the signed payout destination breaks the published transaction hash', async () => {
   const envelope = Buffer.from(row('settlement').envelope_xdr, 'base64')
-  const accounts = xdr.TransactionEnvelope.fromXDR(row('accounts').envelope_xdr, 'base64').v1.tx.operations
+  const accounts = xdr.TransactionEnvelope.fromXDR(row('accounts').envelope_xdr, 'base64').v1.tx
+    .operations
   const destination = index => accounts[index].body.createAccountOp.destination.value.toBytes()
   const harbor = destination(3)
   const park = destination(4)
   const offset = envelope.indexOf(harbor)
   assert.ok(offset >= 0)
   envelope.set(park, offset)
-  await assert.rejects(verify(proof, replace('settlement', { envelope_xdr: envelope.toString('base64') })),
-    { code: 'ERR_ASSERTION' })
+  await assert.rejects(
+    verify(proof, replace('settlement', { envelope_xdr: envelope.toString('base64') })),
+    { code: 'ERR_ASSERTION' },
+  )
 })
 
 test('both the relayer and guest must authorize the refund', async () => {
@@ -68,8 +79,10 @@ test('both the relayer and guest must authorize the refund', async () => {
     assert.ok(offset >= 0)
     const changed = Buffer.from(envelope)
     changed[offset] ^= 1
-    await assert.rejects(verify(proof, replace('refund', { envelope_xdr: changed.toString('base64') })),
-      /Invalid recovery signature/)
+    await assert.rejects(
+      verify(proof, replace('refund', { envelope_xdr: changed.toString('base64') })),
+      /Invalid recovery signature/,
+    )
   }
 })
 
@@ -87,8 +100,10 @@ test('refund signatures can be reordered but must retain their own hints and exa
 })
 
 test('a missing balance and an ineligible claimant have distinct failure codes', async () => {
-  await assert.rejects(verify(proof, replace('late', { result_xdr: row('duplicate').result_xdr })),
-    /late operation result/)
+  await assert.rejects(
+    verify(proof, replace('late', { result_xdr: row('duplicate').result_xdr })),
+    /late operation result/,
+  )
   await assert.rejects(verify(proof, replace('duplicate', { successful: true })))
 })
 
@@ -97,8 +112,16 @@ test('the repeated guest claim and the previously paid rental must target differ
   const { duplicate, alreadyPaid } = input.transactions
   const swapped = {
     ...records,
-    [duplicate.hash]: { ...row('alreadyPaid'), hash: duplicate.hash, envelope_xdr: row('duplicate').envelope_xdr },
-    [alreadyPaid.hash]: { ...row('duplicate'), hash: alreadyPaid.hash, envelope_xdr: row('alreadyPaid').envelope_xdr }
+    [duplicate.hash]: {
+      ...row('alreadyPaid'),
+      hash: duplicate.hash,
+      envelope_xdr: row('duplicate').envelope_xdr,
+    },
+    [alreadyPaid.hash]: {
+      ...row('duplicate'),
+      hash: alreadyPaid.hash,
+      envelope_xdr: row('alreadyPaid').envelope_xdr,
+    },
   }
   duplicate.hash = proof.transactions.alreadyPaid.hash
   alreadyPaid.hash = proof.transactions.duplicate.hash
