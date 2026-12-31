@@ -1,22 +1,34 @@
 import assert from 'node:assert/strict'
-import { setTimeout as wait } from 'node:timers/promises'
+import { setTimeout as pause } from 'node:timers/promises'
 import { Asset, Claimant, Keypair, Operation } from '@stellar/stellar-sdk'
 import { broadcast, fundTestAccount, networkInfo, prepare, read, submit } from './testnet.mjs'
 
 const asset = Asset.native()
 const testWindow = 100
 const relayWindow = 600
-const claim = (balanceId, source) => Operation.claimClaimableBalance({ balanceId, source })
+export const claim = (balanceId, source) => Operation.claimClaimableBalance({ balanceId, source })
 const key = account => account.publicKey()
 const units = amount => BigInt(amount.replace('.', ''))
-async function nativeBalance(account) {
+export async function nativeBalance(account) {
   const row = await read('/accounts/' + key(account))
   return units(row.balances.find(b => b.asset_type === 'native').balance)
 }
-function closeTime(info) {
+export function closeTime(info) {
   const time = Date.parse(info.history_latest_ledger_closed_at) / 1000
   assert.ok(Number.isSafeInteger(time))
   return time
+}
+
+export async function waitForDeadline(deadline, wait = pause) {
+  const remaining = deadline - closeTime(await networkInfo())
+  if (remaining > 0) {
+    console.log('Waiting for ledger close', remaining, 'seconds')
+    await wait(remaining * 1000)
+  }
+  for (let n = 0; closeTime(await networkInfo()) < deadline; n++) {
+    if (n >= 10) throw Error('Test ledger did not advance')
+    await wait(2000)
+  }
 }
 
 export function timedReserves({ guest, loop, b, c }, deadline) {
@@ -33,7 +45,7 @@ export function timedReserves({ guest, loop, b, c }, deadline) {
   return [reserve(guest, '10', guest), reserve(loop, '1')]
 }
 
-export async function runRecovery() {
+export async function runRecovery({ wait = pause } = {}) {
   const info = await networkInfo()
   const proof = {
     network: 'TESTNET',
@@ -100,12 +112,7 @@ export async function runRecovery() {
   assert.equal((await read(balance)).amount, '10.0000000')
   const observed = closeTime(await networkInfo())
   assert.ok(observed < proof.deadline, 'Guest claim was not prepared before the deadline')
-  console.log('Waiting for ledger close', proof.deadline - observed, 'seconds')
-  await wait((proof.deadline - observed) * 1000)
-  for (let n = 0; closeTime(await networkInfo()) < proof.deadline; n++) {
-    if (n >= 10) throw Error('Test ledger did not advance')
-    await wait(2000)
-  }
+  await waitForDeadline(proof.deadline, wait)
   await send('late', c, [claim(pending)], [loop], 'op_cannot_claim')
   assert.equal((await read(balance)).amount, '10.0000000')
   await broadcast('refund', release, null, proof)

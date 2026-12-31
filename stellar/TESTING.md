@@ -10,7 +10,9 @@ CupRelay uses native Stellar claimable balances, payments and signer thresholds.
 | Timed, collected | Separate balances of 10 and 1 XLM | Harbor and Loop settle both before expiry. | The guest cannot claim the deposit again after expiry. |
 | Timed, uncollected | Separate balances of 10 and 1 XLM | The guest cannot claim early. Park cannot collect after expiry. | The guest recovers 10 and Loop recovers 1. A repeat refund fails. |
 
-The remaining test would use a single timed rental. After one café settles, the other café would try to claim before expiry and the guest would try after expiry. The saved records cover those two rejections in separate experiments.
+The saved records cover the rival café and the late guest in separate rentals. No published testnet run yet puts both against the same timed rental.
+
+**Local model only.** [contested.mjs](contested.mjs) defines that combined run. Park and Loop collect a timed rental. Harbor and Loop then try before expiry, and the guest tries after expiry. `npm run test:sdk` runs it against a small [in-memory ledger](../test/ledger-model.mjs), where both later claims fail with `op_does_not_exist` and no recipient is paid twice. The model is our own code, not Stellar. To check it, we replay all 22 recorded testnet transactions through it and compare the outcome, error, fee and sequence number of each. It covers only the operations used here.
 
 ## Check a deadline refund
 
