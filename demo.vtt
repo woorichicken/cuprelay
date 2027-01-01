@@ -9,66 +9,93 @@ I get my deposit back. Loop pays for pickup.
 00:00:08.867 --> 00:00:11.767
 By the time I head home, Loop is closed.
 
-00:00:15.600 --> 00:00:19.267
+00:00:12.267 --> 00:00:17.633
+In one California pilot, seventy-nine percent of returned cups came back to a different location.
+
+00:00:18.133 --> 00:00:21.800
 With CupRelay, I can drop it off at Park Coffee instead.
 
-00:00:19.800 --> 00:00:22.200
+00:00:22.333 --> 00:00:24.733
 I scan the bin, then the cup.
 
-00:00:22.733 --> 00:00:24.400
+00:00:25.267 --> 00:00:26.933
 In it goes.
 
-00:00:26.300 --> 00:00:29.033
+00:00:28.833 --> 00:00:31.567
 Wait, what? Harbor Coffee has my cup, too?
 
-00:00:29.733 --> 00:00:31.733
+00:00:32.267 --> 00:00:34.267
 Someone copied my QR code!
 
-00:00:32.567 --> 00:00:34.467
+00:00:35.100 --> 00:00:37.000
 Which bin has my cup?
 
-00:00:35.433 --> 00:00:37.533
+00:00:37.967 --> 00:00:40.067
 CupRelay pauses both payments
 
-00:00:37.533 --> 00:00:40.367
+00:00:40.067 --> 00:00:42.900
 until a collector finds my cup at Park.
 
-00:00:43.333 --> 00:00:44.867
+00:00:43.933 --> 00:00:47.633
+Then I get my deposit back, and Park gets its pickup fee.
+
+00:00:48.200 --> 00:00:49.733
 Why Stellar?
 
-00:00:45.567 --> 00:00:48.233
+00:00:50.433 --> 00:00:53.100
 How can Park trust Loop to pay?
 
-00:00:48.933 --> 00:00:51.300
+00:00:53.800 --> 00:00:56.167
 On Stellar, both cafés can see
 
-00:00:51.300 --> 00:00:54.333
+00:00:56.167 --> 00:00:59.200
 the deposit and pickup fee are already there.
 
-00:00:58.067 --> 00:01:02.433
+00:00:59.733 --> 00:01:03.867
+The money is held on Stellar, not by Loop or CupRelay.
+
+00:01:05.767 --> 00:01:10.133
 In a separate testnet run, we had Loop approve both claims.
 
-00:01:02.967 --> 00:01:05.633
+00:01:10.667 --> 00:01:13.333
 We set aside eleven test XLM.
 
-00:01:06.167 --> 00:01:08.267
+00:01:13.867 --> 00:01:15.967
 The guest got ten back.
 
-00:01:08.800 --> 00:01:10.900
+00:01:16.500 --> 00:01:18.600
 Park earned one for pickup.
 
-00:01:11.733 --> 00:01:14.967
+00:01:19.433 --> 00:01:22.667
 Then Loop signed again, this time with Harbor.
 
-00:01:15.500 --> 00:01:17.000
+00:01:23.200 --> 00:01:24.700
 Stellar rejected it.
 
-00:01:17.533 --> 00:01:20.200
+00:01:25.233 --> 00:01:27.900
 The first payment had already used all eleven.
 
-00:01:38.800 --> 00:01:40.933
+00:01:28.600 --> 00:01:29.500
+One cup.
+
+00:01:30.467 --> 00:01:31.967
+One copied QR code.
+
+00:01:32.700 --> 00:01:34.233
+Two pickup claims.
+
+00:01:34.800 --> 00:01:36.533
+That’s where CupRelay comes in.
+
+00:01:38.000 --> 00:01:41.267
+Park and Harbor both say they have the same cup.
+
+00:01:42.667 --> 00:01:44.800
+So, who gets paid?
+
+00:01:46.500 --> 00:01:48.633
 The collector checks the cup.
 
-00:01:41.467 --> 00:01:45.100
+00:01:49.167 --> 00:01:52.800
 Stellar makes sure the same money can’t be spent twice.
 

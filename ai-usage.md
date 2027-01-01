@@ -7,8 +7,8 @@ AI helped with planning, code, tests, editing and review. Codex created the CupR
 | Before December 14, 2026 | Prior Qwen demo production methods informed chapter timing. No Qwen footage or service code is included. |
 | December 18 | An internal, separate web mockup used a local design system based on measured Muse app and settings styles. We reused a subset of those CSS values and adapted our earlier navigation, list and button rules. We exclude these general-purpose materials from our new project work. No Muse site source, account screenshots, artwork or font files are included. |
 | December 27 | CupRelay planning, return scenarios and illustration concept. |
-| December 27–28 | CupRelay interface, original drawings, local ledger, competing unsigned requests, tests, calculator, documentation and new screen recordings. The first repository video had English captions and no audio track. The December 31 video replaced it. |
-| December 30–31 | The current demo video, its narration, music, illustrated scenes and captions. See “Demo video” below. |
+| December 27–28 | CupRelay interface, original drawings, local ledger, competing unsigned requests, tests, calculator, documentation and new screen recordings. The first repository video had English captions and no audio track. The narrated video replaced it. |
+| December 30 – January 1 | The current demo video, its narration, music, illustrated scenes and captions. See “Demo video” below. |
 
 All cafés, people in the scenario, balances and prices are fictional. The work has no affiliation with Muse.
 
@@ -35,3 +35,5 @@ On December 28–29, Codex assisted with the two-report shortcut, comparison of 
 On December 29, Codex assisted with the deadline simulation, separate time-conditional testnet experiment, read-only verification, tests and documentation. The video does not show the deadline experiment. Codex also assisted with QA, sample report recovery, screen-specific feedback, touch controls and regression tests.
 
 On December 29, OpenAI image generation produced the new CupRelay cup mark using our existing clay icon style guide. Codex prepared the site icons and captured new landing and receipt images. The QR labels remain unchanged.
+
+On January 1, Claude reviewed the code, added request and storage failure tests, removed an unused browser-only storage path, fixed local links opened from another site and finished the video narration.
