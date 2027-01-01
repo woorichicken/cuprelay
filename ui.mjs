@@ -11,52 +11,14 @@ import {
   shortName,
   otherBin,
 } from './rental-config.mjs'
-import { transition, fresh, distance, isClosed, awaitingSettlement } from './return.mjs'
+import { distance, isClosed, awaitingSettlement } from './return.mjs'
 const $ = id => document.getElementById(id)
-import { createSimulation } from './stellar/settlement.mjs'
-const simulator = createSimulation()
-const key = 'cuprelay.v2'
 const desk = $('desk')
 let state,
-  memory = fresh(),
   position,
   stream,
   scanSession = 0,
   txModule
-const read = () => {
-  try {
-    const data = JSON.parse(localStorage.getItem(key))
-    if (
-      data &&
-      /^CR-007-[0-9]{2,12}$/.test(data.rentalId) &&
-      (['find', 'bin', 'cup', 'ready'].includes(data.step) ||
-        awaitingSettlement(data) ||
-        isClosed(data)) &&
-      (data.step !== 'recovered' ||
-        (data.guest === deposit && data.cafe === 0 && data.loop === pickupFee)) &&
-      (data.step === 'find' || Object.hasOwn(stores, data.bin)) &&
-      [data.guest, data.cafe, data.failures, data.checks, data.conflicts].every(
-        Number.isSafeInteger,
-      ) &&
-      (data.step !== 'hold' ||
-        ['labels', 'repeats'].includes(data.holdReason) ||
-        Object.hasOwn(stores, data.conflictBin))
-    )
-      return data
-  } catch {
-    /* private window */
-  }
-  return memory
-}
-
-const save = s => {
-  memory = s
-  try {
-    localStorage.setItem(key, JSON.stringify(s))
-  } catch {
-    /* private window */
-  }
-}
 
 const action = (id, label, second = false) =>
   '<button id="' + id + '" class="' + (second ? 'sub' : 'action') + '">' + label + '</button>'
@@ -70,7 +32,6 @@ function stopCamera() {
   stream = null
 }
 
-const shared = location.protocol !== 'file:'
 const cloud = document.documentElement.hasAttribute('data-shared-desk')
 const pickupLink = /^#join=([0-9a-f]{32})(?:&rental=(CR-007-\d{2,12}))?$/
 let linkedRental
@@ -102,55 +63,13 @@ function openDesk() {
 
 const room = cloud ? openDesk() : null
 const roomHeaders = cloud ? { 'X-CupRelay-Desk': room } : {}
-const historyKey = key + '.records'
 let past = [],
   requestNumber = 0
 const pageId = () =>
   ({ return: 'desk', fees: 'fees', pickups: 'records' })[location.hash.slice(1)] || 'home'
 const storageLabel = () =>
-  cloud
-    ? 'Shared demo · Cleared after 24 h of inactivity'
-    : shared
-      ? 'Shared on this local server'
-      : 'Offline · This browser only'
-function readHistory() {
-  try {
-    return JSON.parse(localStorage.getItem(historyKey) || '[]')
-      .filter(
-        s =>
-          /^CR-007-[0-9]{2,12}$/.test(s?.rentalId) &&
-          (!s.bin || Object.hasOwn(stores, s.bin)) &&
-          [s.guest, s.cafe, s.failures, s.checks, s.conflicts].every(Number.isSafeInteger),
-      )
-      .slice(0, 30)
-  } catch {
-    return []
-  }
-}
-
-function offlineEvent(event) {
-  const current = read()
-  past = readHistory()
-  if (!event || event.rentalId !== current.rentalId) return current
-  if (event.type === 'reset') {
-    const n = Number(current.rentalId.slice(7)) + 1
-    past = [current, ...past].slice(0, 30)
-    try {
-      localStorage.setItem(historyKey, JSON.stringify(past))
-    } catch {}
-    save(fresh('CR-007-' + String(n).padStart(2, '0')))
-  } else save(transition(current, event, Date.now(), simulator))
-  return memory
-}
-
+  cloud ? 'Shared demo · Cleared after 24 h of inactivity' : 'Shared on this local server'
 async function loadRecord(event) {
-  if (!shared) {
-    const state =
-      event && navigator.locks
-        ? await navigator.locks.request(key, () => offlineEvent(event))
-        : offlineEvent(event)
-    return { state, history: past }
-  }
   const options = event
     ? {
         method: 'POST',
@@ -239,25 +158,23 @@ async function refresh(event, quiet = false, demo = '', readOnly = false) {
     if (stale()) return
     $(page).querySelector('.sync-warning')?.remove()
     const { state: next, note } = snapshot
-    if (shared) {
-      past = snapshot.history
-      if (cloud && linkedRental) {
-        if (linkedRental !== next.rentalId || !next.droppedAt) {
-          stopCamera()
-          $(page).innerHTML = html`
-            <header class="page-head"><h1>Pickup link expired</h1></header>
-            <p class="lead">This return is no longer active. Ask for the current pickup link.</p>
-            <button class="sub" id="leaveDesk">Start a separate demo</button>
-          `
-          bind('leaveDesk', () => {
-            setLinkedRental(null)
-            try {
-              sessionStorage.removeItem('cuprelay.room')
-            } catch {}
-            location.reload()
-          })
-          return
-        }
+    past = snapshot.history
+    if (cloud && linkedRental) {
+      if (linkedRental !== next.rentalId || !next.droppedAt) {
+        stopCamera()
+        $(page).innerHTML = html`
+          <header class="page-head"><h1>Pickup link expired</h1></header>
+          <p class="lead">This return is no longer active. Ask for the current pickup link.</p>
+          <button class="sub" id="leaveDesk">Start a separate demo</button>
+        `
+        bind('leaveDesk', () => {
+          setLinkedRental(null)
+          try {
+            sessionStorage.removeItem('cuprelay.room')
+          } catch {}
+          location.reload()
+        })
+        return
       }
     }
     if (
@@ -936,12 +853,7 @@ window.addEventListener('pagehide', stopCamera)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopCamera()
 })
-window.addEventListener('storage', e => {
-  if (!shared && e.key === key) refresh(null, true)
-})
-window.addEventListener('focus', () => {
-  if (shared) refresh(null, true)
-})
+window.addEventListener('focus', () => refresh(null, true))
 route()
 bind('watch', () => {
   const video = $('movie').querySelector('video')

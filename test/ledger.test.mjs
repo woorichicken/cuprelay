@@ -242,6 +242,13 @@ test('PORT=0 isolates sessions, rejects foreign origins and malformed input, pre
   const body = JSON.stringify(reset)
   assert.equal((await post(body, { Origin: a.url })).status, 403)
   assert.equal((await post(body, { 'Sec-Fetch-Site': 'cross-site' })).status, 403)
+  const fromAnotherSite = (path, destination) =>
+    fetch(b.url + path, {
+      headers: { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Dest': destination },
+    })
+  assert.equal((await fromAnotherSite('/', 'document')).status, 200)
+  assert.equal((await fromAnotherSite('/', 'iframe')).status, 403)
+  assert.equal((await fromAnotherSite('/api/desk', 'document')).status, 403)
   assert.equal((await post(body, { 'Content-Type': 'text/plain' })).status, 415)
   assert.equal((await post('x'.repeat(17000))).status, 413)
   for (const bad of [

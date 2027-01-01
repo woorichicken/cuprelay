@@ -47,7 +47,7 @@ All four comparisons return true. The snapshots show cumulative amounts.
 
 ## Browser API
 
-Import the three named functions from `./stellar/settlement.mjs` at the app root. For a single offline HTML file, place the module source and the calling code inside one inline `<script type="module">`. No other imports or bundler are required. A modern browser needs BigInt, TextEncoder and btoa.
+Import the three named functions from `./stellar/settlement.mjs` at the app root. The module imports only the sample names and amounts from `rental-config.mjs`. No bundler is required. A modern browser needs BigInt, TextEncoder and btoa.
 
 - `buildSettlement({ rentalId, bin })` is synchronous and has no side effects. B is the default. C selects Park. Other bins throw. Use a unique opaque ID for every loan, including a new loan of the same cup. IDs are case-sensitive ASCII strings of 1–28 letters, digits, hyphens or underscores starting with a letter or digit. Keep personal information out of IDs.
 - `matchesSettlement({ rentalId, bin, xdr, fundingXdr, balanceId })` compares exact canonical strings. Existing callers may omit the final two fields. Supplying them checks the funding proposal and predicted ID too. An ID alone cannot verify the amount, memo or claimants. A match says nothing about authorization or ledger state.

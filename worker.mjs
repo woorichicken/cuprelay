@@ -150,7 +150,11 @@ export default {
       if (!validEvent(event)) return json({ error: 'Invalid desk event.' }, 400)
       body = JSON.stringify(event)
     }
-    const desk = env.DESKS.get(env.DESKS.idFromName(room))
-    return desk.fetch(url.origin + url.pathname, { method: req.method, body })
+    try {
+      const desk = env.DESKS.get(env.DESKS.idFromName(room))
+      return await desk.fetch(url.origin + url.pathname, { method: req.method, body })
+    } catch {
+      return json({ error: 'Shared desk unavailable. Reload the desk.' }, 503)
+    }
   },
 }

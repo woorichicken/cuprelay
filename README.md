@@ -87,7 +87,7 @@ No account, wallet or hardware is required. You can play both roles on one phone
 2. **Handoff** — Select **Copy pickup link**. Open it on a second device or in a private window. The same rental should still be pending. Opening the homepage in a separate browser without this link gives an independent desk.
 3. **Collector** — Choose **Next morning → Scan collected cup**. Expect a simulated 10 XLM refund and 1 XLM pickup fee. Back on the first device, use **Refresh receipt** or return to the tab. Both devices should show the same receipt.
 4. **Repeat** — Scan the same cup again. Additional payout should be zero. Verify that **Café pickups** lists one completed entry for that rental.
-5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four records and the three settlement operations. It opens no wallet and submits nothing. Harbor and Park each have a separate recorded run. The desk selects the matching café. Open the settlement and the other café’s rejected claim side by side. The developer verifier checks both signatures on each attempt. A network failure leaves the simulation unchanged.
+5. **Compare with Stellar** — Compare the receipt with the verified 10 + 1 split on testnet. The button reads four transaction records and the operations of both claims. It opens no wallet and submits nothing. Harbor and Park each have a separate recorded run. The desk selects the matching café. Open the settlement and the other café’s rejected claim side by side. The developer verifier checks both signatures on each attempt. A network failure leaves the simulation unchanged.
 6. **Conflict** — Start a new rental, drop at Park, then choose **Demo controls → Test a second bin claim**. Expect a hold and zero paid.
 
 **Interrupted demo**. If a request fails, choose **Reload record**. It checks the current rental without posting again. The shortcut saves both sample reports in one update. You can retry if neither was saved. After a completed rental the shortcut offers a new rental and keeps the old receipt in Café pickups. A failed background refresh keeps any code you have typed in the form.
@@ -211,7 +211,7 @@ After installing the SDK, run `npm run test:sdk -- --read-testnet`. This opt-in 
 
 ## Run the Cloudflare version
 
-Use Node 22.13+ and Wrangler 4. Run `node scripts/assets.mjs` and `wrangler dev`. The assets build copies only the browser files. The Durable Object stores demo state in local emulation. Testnet reads need a network connection. There are no wallet keys or account IDs in the configuration.
+Use Node 22.13+ and Wrangler 4. Run `node scripts/assets.mjs`, then `npx wrangler@4 dev`. The assets build copies only the browser files. The Durable Object stores demo state in local emulation. Testnet reads need a network connection. There are no wallet keys or account IDs in the configuration.
 
 ## Source guide
 
@@ -222,8 +222,11 @@ Use Node 22.13+ and Wrangler 4. Run `node scripts/assets.mjs` and `wrangler dev`
 | [return.mjs](return.mjs) | Rental steps and decisions about holds or payment |
 | [ledger.mjs](ledger.mjs) | SQLite transactions and duplicate receipts |
 | [stellar/settlement.mjs](stellar/settlement.mjs) | Unsigned drafts and local settlement model |
+| [stellar/testnet.mjs](stellar/testnet.mjs) and [stellar/check-run.mjs](stellar/check-run.mjs) | The recorded testnet run and its read-only verification |
 | [server.mjs](server.mjs) | Local HTTP routes and static assets |
 | [ui.mjs](ui.mjs) and [screens.mjs](screens.mjs) | Navigation, camera input, calculator and screen text |
+| [proof-view.mjs](proof-view.mjs) | Side-by-side view of the accepted and rejected testnet claims |
+| [feedback.mjs](feedback.mjs) and [feedback-api.mjs](feedback-api.mjs) | One-tap feedback panel and its anonymous counters |
 
 ## License and attribution
 

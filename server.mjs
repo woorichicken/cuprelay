@@ -24,13 +24,16 @@ function json(res, status, data) {
 }
 
 function localRequest(req) {
-  const { host, origin, 'sec-fetch-site': site } = req.headers
+  const { host, origin, 'sec-fetch-site': site, 'sec-fetch-dest': destination } = req.headers
   const port = req.socket.localPort
   const suffix = port === 80 ? '' : ':' + port
+  const pageVisit =
+    req.method === 'GET' &&
+    (site === 'none' || (destination === 'document' && !req.url.startsWith('/api/')))
   return (
     (host === '127.0.0.1' + suffix || host === 'localhost' + suffix) &&
     (origin === undefined || origin === 'http://' + host) &&
-    (site === undefined || site === 'same-origin' || (site === 'none' && req.method === 'GET'))
+    (site === undefined || site === 'same-origin' || pageVisit)
   )
 }
 
@@ -111,6 +114,12 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(404)
     res.end()
   }
-}).listen(port, '127.0.0.1', function () {
-  console.log('CupRelay · http://127.0.0.1:' + this.address().port)
 })
+  .on('error', error => {
+    if (error.code !== 'EADDRINUSE') throw error
+    console.error(`Port ${port} is already in use. Try: PORT=0 node server.mjs`)
+    process.exit(1)
+  })
+  .listen(port, '127.0.0.1', function () {
+    console.log('CupRelay · http://127.0.0.1:' + this.address().port)
+  })

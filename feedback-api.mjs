@@ -50,8 +50,12 @@ export async function feedbackRoute(request, env) {
       return json({ error: 'Choose one response.' }, 400)
     body = JSON.stringify({ screen: input.screen, vote: input.vote })
   }
-  const target = env.DESKS.get(env.DESKS.idFromName(feedbackStore))
-  return target.fetch(url.origin + '/api/feedback', { method: request.method, body })
+  try {
+    const target = env.DESKS.get(env.DESKS.idFromName(feedbackStore))
+    return await target.fetch(url.origin + '/api/feedback', { method: request.method, body })
+  } catch {
+    return json({ error: 'Feedback storage unavailable. Try again.' }, 503)
+  }
 }
 
 export async function feedbackStorage(request, ctx) {

@@ -27,8 +27,9 @@ function fixture() {
           const desk = new ReturnDesk({
             storage: db,
             blockConcurrencyWhile(fn) {
-              q = q.then(fn)
-              return q
+              const run = q.then(fn)
+              q = run.catch(() => {})
+              return run
             },
           })
           rooms.set(name, { db, desk, fetch: (url, opts) => desk.fetch(new Request(url, opts)) })
@@ -56,7 +57,7 @@ function fixture() {
     assert.equal(r.status, 200)
     return r.json()
   }
-  return { send, rooms }
+  return { send, rooms, env }
 }
 
 async function drop(send) {
@@ -97,6 +98,63 @@ test('a link shares one pickup, isolates other rooms and expires', async () => {
   assert.equal((await send()).history.length, 0)
   await desk.alarm()
   assert.equal(db.data, undefined)
+})
+
+test('the shared desk refuses foreign, oversized and malformed requests without changing a rental', async () => {
+  const { send, rooms, env } = fixture()
+  await drop(send)
+  const before = structuredClone(rooms.get('a'.repeat(32)).db.data)
+  const collect = JSON.stringify({ type: 'collect', rentalId: 'CR-007-01' })
+  const call = ({ path = '/api/event', method = 'POST', body = collect, ...headers } = {}) =>
+    worker.fetch(
+      new Request('https://example.test' + path, {
+        method,
+        body: method === 'GET' ? undefined : body,
+        headers: {
+          'X-CupRelay-Desk': 'a'.repeat(32),
+          'Content-Type': 'application/json',
+          'Content-Length': String(body.length),
+          ...headers,
+        },
+      }),
+      env,
+    )
+  for (const [status, request] of [
+    [403, { 'X-CupRelay-Desk': 'guess' }],
+    [403, { Origin: 'https://other.test' }],
+    [403, { 'Sec-Fetch-Site': 'cross-site' }],
+    [400, { 'Content-Type': 'text/plain' }],
+    [400, { 'Content-Length': '16385' }],
+    [400, { body: '{' }],
+    [400, { body: '{"type":"pay","rentalId":"CR-007-01"}' }],
+    [404, { path: '/api/unknown' }],
+    [404, { method: 'GET' }],
+  ]) {
+    assert.equal((await call(request)).status, status, JSON.stringify(request))
+    assert.deepEqual(rooms.get('a'.repeat(32)).db.data, before)
+  }
+  assert.equal((await call()).status, 200)
+  assert.notDeepEqual(rooms.get('a'.repeat(32)).db.data, before)
+})
+
+test('a storage failure returns a readable error and keeps the last saved rental', async () => {
+  const { send, rooms, env } = fixture()
+  await drop(send)
+  const { db } = rooms.get('a'.repeat(32))
+  const read = db.get
+  db.get = () => {
+    throw new Error('storage down')
+  }
+  const response = await worker.fetch(
+    new Request('https://example.test/api/desk', {
+      headers: { 'X-CupRelay-Desk': 'a'.repeat(32) },
+    }),
+    env,
+  )
+  assert.equal(response.status, 503)
+  assert.match((await response.json()).error, /Reload the desk/)
+  db.get = read
+  assert.equal((await send()).state.step, 'pending')
 })
 
 test('a conflicting claim keeps both credits at zero', async () => {

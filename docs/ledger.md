@@ -14,7 +14,7 @@ Use Node.js 22.13 or a recent LTS release such as Node.js 24 with built-in `node
 | `PORT=0` | A fresh in-memory database for that process, useful for recordings and QA |
 | `CUPRELAY_DATA` set to a file path | A separate SQLite file. This takes precedence even with `PORT=0`. Use the same path to test a restart. |
 
-Use a private local directory outside the checkout. Each database is a separate simulation. A standalone HTML copy cannot share this guarantee without the server.
+Use a private local directory outside the checkout. Each database is a separate simulation.
 
 ## Desk API
 

@@ -66,7 +66,25 @@ test('feedback declines unrelated fields, links and desk identifiers', async () 
   ])
     assert.equal((await request(sample)).status, 400)
   assert.equal((await request(vote, { 'X-CupRelay-Desk': 'sample' })).status, 403)
+  assert.equal((await request(vote, { Origin: 'https://other.test' })).status, 403)
+  assert.equal((await request({ ...vote, screen: 'x'.repeat(200) })).status, 400)
   assert.deepEqual(await (await request()).json(), { checks: 0, total: 0, counts: {} })
+})
+
+test('feedback reports a storage failure instead of crashing', async () => {
+  const env = {
+    DESKS: {
+      idFromName: name => name,
+      get: () => ({
+        fetch: async () => {
+          throw new Error('storage down')
+        },
+      }),
+    },
+  }
+  const response = await feedbackRoute(new Request(site + '/api/feedback'), env)
+  assert.equal(response.status, 503)
+  assert.match((await response.json()).error, /unavailable/)
 })
 
 test('testnet feedback has its own screen category without a transaction hash', async () => {
