@@ -1,6 +1,6 @@
 # Rights and third-party notices
 
-This review copy includes the CupRelay application, tests, diagrams, screen captures and a captioned silent demonstration. The code and documentation use the [MIT License](LICENSE). The demo video, its narration and music, and the CupRelay name and mark remain with their owners. The [authorship record](ai-usage.md) describes prior work and materials.
+This review copy includes the CupRelay application, tests, diagrams, screen captures and a narrated demonstration video. The code and documentation use the [MIT License](LICENSE). The demo video, its narration and music, and the CupRelay name and mark remain with their owners. The [authorship record](ai-usage.md) describes prior work and materials.
 
 | Component | Use | License information |
 |---|---|---|

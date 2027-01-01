@@ -25,7 +25,7 @@ Open **Show saved transaction IDs** on the disputed receipt. The saved test corr
 
 In a separate **timed testnet run**, we reserved the deposit and pickup fee separately. At the cutoff both cafés lost the right to claim them. A program sent the guest’s pre-signed claim, paying the network fee from another account. Choose **Check the deadline on Stellar** or run `npm run recovery:verify` after installing dependencies. The [test guide](stellar/TESTING.md) explains all ten transactions, including a second rental settled before the cutoff. The demonstration program ran once. It does not monitor the hosted desk.
 
-[85-second captioned demo](demo.mp4) · [English transcript](demo.vtt) · [Stellar walkthrough](stellar/README.md) · [Local ledger](docs/ledger.md)
+[110-second narrated demo](demo.mp4) · [English transcript](demo.vtt) · [Stellar walkthrough](stellar/README.md) · [Local ledger](docs/ledger.md)
 
 ![CupRelay on a desktop, with a closed café, cup 07 and an open partner bin](demo/landing.jpg)
 
